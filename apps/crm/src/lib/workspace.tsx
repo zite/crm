@@ -1,6 +1,6 @@
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, useQueryClient, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { bootstrap, type BootstrapOutputType } from 'zitejs/api';
+import { bootstrap, type BootstrapOutputType } from '../functions/bootstrap.functions';
 import { formatMoney } from '@project/shared/money';
 import type { Capability } from '@project/shared/roles';
 import type { ChoiceList, Role } from '@project/shared/constants';
@@ -25,17 +25,27 @@ export type SavedView = Workspace['views'][number];
 
 export const WORKSPACE_KEY = ['workspace'];
 
-export function useWorkspaceQuery() {
-  return useQuery({
+/** Loaded by the app layout's loader, so every page has it before it shows. */
+export const workspaceQuery = () =>
+  queryOptions({
     queryKey: WORKSPACE_KEY,
-    queryFn: () => bootstrap({ today: todayString() }),
+    queryFn: () => bootstrap({ data: { today: todayString() } }),
     staleTime: 60_000,
     retry: (count, error) => count < 2 && !/\b4\d\d\b|FORBIDDEN|DEMO_READ_ONLY/.test(String((error as Error)?.message)),
   });
+
+export function useWorkspaceQuery() {
+  return useSuspenseQuery(workspaceQuery());
 }
 
 export function invalidateWorkspace(qc: QueryClient) {
   return qc.invalidateQueries({ queryKey: WORKSPACE_KEY });
+}
+
+/** The pipeline a page shows when none is chosen: the default, else the first that isn't archived. */
+export function defaultPipelineOf(data: Pick<Workspace, 'pipelines'>): Pipeline | null {
+  const live = data.pipelines.filter(p => !p.archived);
+  return live.find(p => p.isDefault) ?? live[0] ?? null;
 }
 
 export type WorkspaceApi = Workspace & {
@@ -62,7 +72,7 @@ const Ctx = createContext<WorkspaceApi | null>(null);
 
 export function WorkspaceProvider({ data, children }: { data: Workspace; children: ReactNode }) {
   const value = useMemo<WorkspaceApi>(() => {
-    const members = new Map(data.members.map(m => [m.id, m]));
+    const members = new Map<string, Member>(data.members.map(m => [m.id, m]));
     const stages = new Map(data.stages.map(s => [s.id, s]));
     const pipelines = new Map(data.pipelines.map(p => [p.id, p]));
     const tags = new Map(data.tags.map(t => [t.id, t]));
@@ -72,7 +82,6 @@ export function WorkspaceProvider({ data, children }: { data: Workspace; childre
       stagesByPipeline.get(s.pipelineId)!.push(s);
     }
     const capabilities = new Set(data.capabilities);
-    const livePipelines = data.pipelines.filter(p => !p.archived);
     return {
       ...data,
       memberById: id => (id ? members.get(id) ?? null : null),
@@ -82,7 +91,7 @@ export function WorkspaceProvider({ data, children }: { data: Workspace; childre
       stagesFor: pipelineId => (pipelineId ? stagesByPipeline.get(pipelineId) ?? [] : []),
       openStagesFor: pipelineId => (pipelineId ? (stagesByPipeline.get(pipelineId) ?? []).filter(s => s.kind === 'Open' && !s.archived) : []),
       pipelineById: id => (id ? pipelines.get(id) ?? null : null),
-      defaultPipeline: livePipelines.find(p => p.isDefault) ?? livePipelines[0] ?? null,
+      defaultPipeline: defaultPipelineOf(data),
       tagById: id => (id ? tags.get(id) ?? null : null),
       choicesFor: list => data.choices.filter(c => c.list === list && !c.archived),
       fieldsFor: object => data.customFields.filter(f => f.object === object && !f.archived).sort((a, b) => a.position - b.position),

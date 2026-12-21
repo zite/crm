@@ -2,7 +2,8 @@ import { DownloadSimple, FilePdf, FileText, Image as ImageIcon, Paperclip, Trash
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { deleteDocument, saveDocument } from 'zitejs/api';
+import { deleteDocument } from '../functions/deleteDocument.functions';
+import { saveDocument } from '../functions/saveDocument.functions';
 import { uploadFile } from 'zitejs/upload';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
@@ -40,7 +41,7 @@ export function FilesPanel({ type, id, className, title = 'Files' }: { type: 'co
           continue;
         }
         const { fileUrl } = await uploadFile({ data: file, filename: file.name });
-        await saveDocument({
+        await saveDocument({ data: {
           name: file.name,
           url: fileUrl,
           size: file.size,
@@ -49,7 +50,7 @@ export function FilesPanel({ type, id, className, title = 'Files' }: { type: 'co
           contactId: type === 'contact' ? id : null,
           dealId: type === 'deal' ? id : null,
           leadId: type === 'lead' ? id : null,
-        });
+        } });
       }
       invalidate(qc, 'documents', 'timeline');
       toast.success(list.length === 1 ? 'File added' : `${list.length} files added`);
@@ -64,7 +65,7 @@ export function FilesPanel({ type, id, className, title = 'Files' }: { type: 'co
     const ok = await confirm({ title: `Remove ${name}?`, description: 'It disappears from this record for everyone.', confirmLabel: 'Remove', destructive: true });
     if (!ok) return;
     try {
-      await deleteDocument({ id: documentId });
+      await deleteDocument({ data: { id: documentId } });
       invalidate(qc, 'documents');
       toast.success('File removed');
     } catch (e) {

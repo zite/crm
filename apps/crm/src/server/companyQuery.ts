@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { zite } from 'zitejs/db';
 import { bool, day, iso, json, num, numOrNull, Params, ref, str, withRetry } from '@project/shared/server/sql';
 import { nextStepsFor } from '@project/shared/server/tasks';

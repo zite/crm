@@ -1,6 +1,6 @@
 import { Bell, Books, CaretDown, Gear, Keyboard, List, MagnifyingGlass, Moon, Plus, SignOut, Sun, X } from '@phosphor-icons/react';
 import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Count } from '../ui/Chip';
@@ -19,7 +19,7 @@ import { useWorkspace } from '../lib/workspace';
  * right. Below `lg` the sections collapse into a menu.
  */
 
-const SECTIONS = [
+const SECTIONS: { to: '/home' | '/leads' | '/deals' | '/companies' | '/contacts' | '/tasks' | '/outreach' | '/reports'; label: string }[] = [
   { to: '/home', label: 'Home' },
   { to: '/leads', label: 'Leads' },
   { to: '/deals', label: 'Deals' },
@@ -37,19 +37,18 @@ export function TopBar() {
   const [theme, setTheme] = useState<Theme>(readTheme);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const linkClass = ({ isActive }: { isActive: boolean }) =>
-    cn('relative flex h-[38px] items-center rounded-md px-2.5 text-ui font-medium transition-colors', isActive ? 'text-ink' : 'text-ink-2 hover:bg-hover hover:text-ink');
+  const linkBase = 'relative flex h-[38px] items-center rounded-md px-2.5 text-ui font-medium transition-colors';
 
   return (
     <header className="sticky top-0 z-30 flex h-[60px] shrink-0 items-center gap-2 border-b border-line bg-paper/95 px-3 backdrop-blur sm:px-4">
-      <NavLink to="/home" className="flex shrink-0 items-center gap-2.5 rounded-md px-1 py-1 hover:bg-hover">
+      <Link to="/home" className="flex shrink-0 items-center gap-2.5 rounded-md px-1 py-1 hover:bg-hover">
         <OrgMark name={ws.settings.organizationName} logoUrl={ws.settings.logoUrl} />
         <span className="hidden max-w-[190px] truncate text-title font-semibold text-ink xl:block">{ws.settings.organizationName}</span>
-      </NavLink>
+      </Link>
 
       <nav className="ml-1 hidden items-center gap-0.5 lg:flex">
         {SECTIONS.map(s => (
-          <NavLink key={s.to} to={s.to} className={linkClass}>
+          <Link key={s.to} to={s.to} className={linkBase} activeProps={{ className: 'text-ink' }} inactiveProps={{ className: 'text-ink-2 hover:bg-hover hover:text-ink' }}>
             {({ isActive }) => (
               <>
                 {s.label}
@@ -57,7 +56,7 @@ export function TopBar() {
                 {s.label === 'Leads' && ws.counts.newLeads > 0 && <Count className="ml-1.5">{ws.counts.newLeads}</Count>}
               </>
             )}
-          </NavLink>
+          </Link>
         ))}
       </nav>
 
@@ -72,7 +71,7 @@ export function TopBar() {
         </Button>
 
         <Tooltip content="Inbox" shortcut="g+i">
-          <Button variant="ghost" size="sm" icon aria-label={`Inbox${ws.counts.unread ? `, ${ws.counts.unread} unread` : ''}`} onClick={() => navigate('/inbox')} className="relative">
+          <Button variant="ghost" size="sm" icon aria-label={`Inbox${ws.counts.unread ? `, ${ws.counts.unread} unread` : ''}`} onClick={() => navigate({ to: '/inbox' })} className="relative">
             <Bell size={18} />
             {ws.counts.unread > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent ring-2 ring-paper" />}
           </Button>
@@ -120,11 +119,11 @@ export function TopBar() {
               </div>
             </div>
             <MenuSeparator />
-            <MenuItem icon={<Gear size={16} />} onSelect={() => navigate('/settings/profile')}>
+            <MenuItem icon={<Gear size={16} />} onSelect={() => navigate({ to: '/settings/$section', params: { section: 'profile' } })}>
               Your profile
             </MenuItem>
             {ws.can('settings.manage') && (
-              <MenuItem icon={<Books size={16} />} onSelect={() => navigate('/settings/general')} shortcut="g+s">
+              <MenuItem icon={<Books size={16} />} onSelect={() => navigate({ to: '/settings/$section', params: { section: 'general' } })} shortcut="g+s">
                 Settings
               </MenuItem>
             )}
@@ -156,9 +155,9 @@ export function TopBar() {
         <div className="absolute inset-x-0 top-[60px] z-40 border-b border-line bg-card p-2 shadow-pop lg:hidden">
           <nav className="grid grid-cols-2 gap-1">
             {SECTIONS.map(s => (
-              <NavLink key={s.to} to={s.to} onClick={() => setMenuOpen(false)} className={({ isActive }) => cn('rounded-md px-3 py-2.5 text-ui font-medium', isActive ? 'bg-accent/10 text-accent' : 'text-ink hover:bg-hover')}>
+              <Link key={s.to} to={s.to} onClick={() => setMenuOpen(false)} className="rounded-md px-3 py-2.5 text-ui font-medium" activeProps={{ className: 'bg-accent/10 text-accent' }} inactiveProps={{ className: 'text-ink hover:bg-hover' }}>
                 {s.label}
-              </NavLink>
+              </Link>
             ))}
           </nav>
         </div>

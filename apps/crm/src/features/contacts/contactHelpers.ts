@@ -1,4 +1,4 @@
-import type { ListContactsInputType, ListContactsOutputType } from 'zitejs/api';
+import type { ListContactsInputType, ListContactsOutputType } from '../../functions/listContacts.functions';
 import type { WorkspaceApi } from '../../lib/workspace';
 
 export type Contact = ListContactsOutputType['contacts'][number];

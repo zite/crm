@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/v3';
 
 /**
  * Zod shapes shared by several endpoints, so a deal row or a task row has one

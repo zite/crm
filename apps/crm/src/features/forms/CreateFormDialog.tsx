@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { Field, Input, Textarea } from '../../ui/Form';
 import { FormDialog } from '../../ui/Dialog';
@@ -40,7 +40,7 @@ export function CreateFormDialog({ open, onOpenChange, defaults }: { open: boole
       onOpenChange(false);
       // We land on the editor, so an "Open" action on the toast would point here.
       toast.success(`${result.form.name} is live at /f/${result.form.slug}`);
-      navigate(`/outreach/forms/${result.form.id}`);
+      navigate({ to: '/outreach/forms/$id', params: { id: result.form.id } });
     } catch (e) {
       setError(errorMessage(e, 'Couldn’t create that form'));
     }

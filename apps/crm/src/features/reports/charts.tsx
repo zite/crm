@@ -59,7 +59,6 @@ const VARS: Record<keyof ChartInk, string> = {
 };
 
 function readInk(): ChartInk {
-  if (typeof window === 'undefined') return FALLBACK;
   const styles = getComputedStyle(document.documentElement);
   const out = {} as ChartInk;
   for (const [key, variable] of Object.entries(VARS) as Array<[keyof ChartInk, string]>) {

@@ -1,9 +1,9 @@
 import { CheckSquare, DotsThree, EnvelopeSimple, Plus, Sparkle, Trash, UserPlus, Warning } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { setDealContacts } from 'zitejs/api';
+import { setDealContacts } from '../../functions/setDealContacts.functions';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -75,7 +75,7 @@ export function DealDetail({ dealId, compact }: { dealId: string; compact?: bool
             onChange={async record => {
               if (!record) return;
               try {
-                await setDealContacts({ dealId: deal.id, add: [{ contactId: record.id }] });
+                await setDealContacts({ data: { dealId: deal.id, add: [{ contactId: record.id }] } });
                 invalidate(qc, 'deal');
               } catch (e) {
                 toast.error(errorMessage(e, 'Couldn’t add that contact'));
@@ -98,7 +98,7 @@ export function DealDetail({ dealId, compact }: { dealId: string; compact?: bool
             <li key={contact.linkId} className="group flex items-center gap-3 px-3 py-2.5">
               <Avatar person={{ id: contact.contactId, name: contact.name }} size="md" />
               <div className="min-w-0 flex-1">
-                <button className="block truncate text-ui font-medium text-ink hover:text-accent" onClick={() => navigate(`/contacts/${contact.contactId}`)}>
+                <button className="block truncate text-ui font-medium text-ink hover:text-accent" onClick={() => navigate({ to: '/contacts/$id', params: { id: contact.contactId } })}>
                   {contact.name}
                 </button>
                 <div className="truncate text-meta text-ink-3">{[contact.title, contact.email].filter(Boolean).join(' · ') || 'No title'}</div>
@@ -122,7 +122,7 @@ export function DealDetail({ dealId, compact }: { dealId: string; compact?: bool
                       {!contact.isPrimary && (
                         <MenuItem
                           onSelect={async () => {
-                            await setDealContacts({ dealId: deal.id, primaryContactId: contact.contactId });
+                            await setDealContacts({ data: { dealId: deal.id, primaryContactId: contact.contactId } });
                             invalidate(qc, 'deal', 'deals');
                           }}
                         >
@@ -133,7 +133,7 @@ export function DealDetail({ dealId, compact }: { dealId: string; compact?: bool
                         destructive
                         icon={<Trash size={16} />}
                         onSelect={async () => {
-                          await setDealContacts({ dealId: deal.id, remove: [contact.contactId] });
+                          await setDealContacts({ data: { dealId: deal.id, remove: [contact.contactId] } });
                           invalidate(qc, 'deal');
                         }}
                       >
@@ -198,7 +198,7 @@ export function DealDetail({ dealId, compact }: { dealId: string; compact?: bool
         {data.quotes.map(quote => (
           <li key={quote.id} className="flex items-center gap-3 px-3 py-2.5">
             <span className="font-mono text-meta tracking-[0.03em] text-ink-2">{quote.number}</span>
-            <button className="min-w-0 flex-1 truncate text-left text-ui text-ink hover:text-accent" onClick={() => navigate(`/quotes/${quote.id}`)}>
+            <button className="min-w-0 flex-1 truncate text-left text-ui text-ink hover:text-accent" onClick={() => navigate({ to: '/quotes/$id', params: { id: quote.id } })}>
               {quote.title || 'Quote'}
             </button>
             <Badge tone={quote.status === 'Accepted' ? 'success' : quote.status === 'Declined' ? 'danger' : quote.status === 'Sent' || quote.status === 'Viewed' ? 'info' : 'neutral'}>{quote.status}</Badge>

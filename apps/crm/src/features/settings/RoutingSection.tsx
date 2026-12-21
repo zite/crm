@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { ArrowsClockwise, User, UsersFour } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { updateOrgSettings } from 'zitejs/api';
+import { updateOrgSettings } from '../../functions/updateOrgSettings.functions';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Checkbox, Select } from '../../ui/Form';
@@ -37,7 +37,7 @@ export function RoutingSection() {
   const assignable = ws.activeMembers.filter(m => m.role !== 'Viewer');
 
   const save = useMutation({
-    mutationFn: () => updateOrgSettings({ leadRouting: form }),
+    mutationFn: () => updateOrgSettings({ data: { leadRouting: form } }),
     onSuccess: () => {
       void invalidate();
       toast.success('Lead routing saved');

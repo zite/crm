@@ -1,4 +1,4 @@
-import { ZiteError } from 'zitejs/backend';
+import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import type { LeadStatus } from '../constants';
 import { domainFromEmail, domainFromUrl } from '../format';
@@ -29,26 +29,9 @@ import { iso, json, num, numOrNull, ref, str, withRetry } from './sql';
 
 // ---------------------------------------------------------------- form fields
 
-export const FORM_FIELD_TYPES = ['short_text', 'long_text', 'email', 'phone', 'number', 'select', 'checkbox'] as const;
-export type FormFieldType = (typeof FORM_FIELD_TYPES)[number];
-
-/** Field keys that map straight onto a Lead column; anything else is a free answer. */
-export const LEAD_FIELD_KEYS = ['firstName', 'lastName', 'name', 'email', 'phone', 'title', 'companyName', 'website', 'employees', 'industry', 'country', 'message'] as const;
-export type LeadFieldKey = (typeof LEAD_FIELD_KEYS)[number];
-
-export type FormFieldDef = {
-  id: string;
-  key: string;
-  type: FormFieldType;
-  label: string;
-  required: boolean;
-  placeholder: string | null;
-  help: string | null;
-  options: string[];
-};
-
-/** The hidden field a robot fills in and a person never sees. */
-export const HONEYPOT_FIELD = 'website_url_confirm';
+export { FORM_FIELD_TYPES, LEAD_FIELD_KEYS, HONEYPOT_FIELD } from '../formFields';
+export type { FormFieldType, LeadFieldKey, FormFieldDef } from '../formFields';
+import { FORM_FIELD_TYPES, LEAD_FIELD_KEYS, HONEYPOT_FIELD, type FormFieldType, type LeadFieldKey, type FormFieldDef } from '../formFields';
 
 export const DEFAULT_FORM_FIELDS: FormFieldDef[] = [
   { id: 'fld_name', key: 'name', type: 'short_text', label: 'Your name', required: true, placeholder: null, help: null, options: [] },

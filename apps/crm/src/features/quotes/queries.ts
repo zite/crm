@@ -1,16 +1,8 @@
-import { useQuery, useQueryClient, type QueryClient, type UseQueryOptions } from '@tanstack/react-query';
-import {
-  getQuote,
-  listLineItems,
-  listProducts,
-  listQuotes,
-  type GetQuoteOutputType,
-  type ListLineItemsOutputType,
-  type ListProductsInputType,
-  type ListProductsOutputType,
-  type ListQuotesInputType,
-  type ListQuotesOutputType,
-} from 'zitejs/api';
+import { queryOptions, useQuery, useQueryClient, type QueryClient, type UseQueryOptions } from '@tanstack/react-query';
+import { getQuote, type GetQuoteOutputType } from '../../functions/getQuote.functions';
+import { listLineItems, type ListLineItemsOutputType } from '../../functions/listLineItems.functions';
+import { listProducts, type ListProductsInputType, type ListProductsOutputType } from '../../functions/listProducts.functions';
+import { listQuotes, type ListQuotesInputType, type ListQuotesOutputType } from '../../functions/listQuotes.functions';
 import { invalidate, invalidateDeal } from '../../lib/queries';
 import { todayString } from '../../lib/format';
 
@@ -26,32 +18,37 @@ export const quoteKeys = {
   products: (input: ListProductsInputType) => ['products', input] as const,
 };
 
-export function useQuotes(input: ListQuotesInputType, options?: Partial<UseQueryOptions<ListQuotesOutputType>>) {
+export const quotesQuery = (input: ListQuotesInputType) => {
   const withToday = { today: todayString(), ...input };
-  return useQuery({ queryKey: quoteKeys.quotes(withToday), queryFn: () => listQuotes(withToday), ...options });
+  return queryOptions({ queryKey: quoteKeys.quotes(withToday), queryFn: () => listQuotes({ data: withToday }) });
+};
+
+export function useQuotes(input: ListQuotesInputType, options?: Partial<UseQueryOptions<ListQuotesOutputType>>) {
+  return useQuery({ ...quotesQuery(input), ...options } as UseQueryOptions<ListQuotesOutputType>);
 }
+
+export const quoteQuery = (id: string) =>
+  queryOptions({
+    queryKey: quoteKeys.quote(id),
+    queryFn: () => getQuote({ data: { id, today: todayString() } }),
+    retry: (count, error) => count < 2 && !/doesn’t exist|NOT_FOUND/i.test(String((error as Error)?.message)),
+  });
 
 export function useQuote(id: string | null | undefined, options?: Partial<UseQueryOptions<GetQuoteOutputType>>) {
-  return useQuery({
-    queryKey: quoteKeys.quote(id ?? ''),
-    queryFn: () => getQuote({ id: id as string, today: todayString() }),
-    enabled: Boolean(id) && id !== 'new',
-    retry: (count, error) => count < 2 && !/doesn’t exist|NOT_FOUND/i.test(String((error as Error)?.message)),
-    ...options,
-  });
+  return useQuery({ ...quoteQuery(id ?? ''), enabled: Boolean(id) && id !== 'new', ...options } as UseQueryOptions<GetQuoteOutputType>);
 }
+
+export const lineItemsQuery = (dealId: string) => queryOptions({ queryKey: quoteKeys.lineItems(dealId), queryFn: () => listLineItems({ data: { dealId } }) });
 
 export function useLineItems(dealId: string | null | undefined, options?: Partial<UseQueryOptions<ListLineItemsOutputType>>) {
-  return useQuery({
-    queryKey: quoteKeys.lineItems(dealId ?? ''),
-    queryFn: () => listLineItems({ dealId: dealId as string }),
-    enabled: Boolean(dealId),
-    ...options,
-  });
+  return useQuery({ ...lineItemsQuery(dealId ?? ''), enabled: Boolean(dealId), ...options } as UseQueryOptions<ListLineItemsOutputType>);
 }
 
+export const productsQuery = (input: ListProductsInputType = {}) =>
+  queryOptions({ queryKey: quoteKeys.products(input), queryFn: () => listProducts({ data: input }), staleTime: 60_000 });
+
 export function useProducts(input: ListProductsInputType = {}, options?: Partial<UseQueryOptions<ListProductsOutputType>>) {
-  return useQuery({ queryKey: quoteKeys.products(input), queryFn: () => listProducts(input), staleTime: 60_000, ...options });
+  return useQuery({ ...productsQuery(input), ...options } as UseQueryOptions<ListProductsOutputType>);
 }
 
 /** Everything a write to a quote can change: the ledger, the quote, and the deal it hangs off. */

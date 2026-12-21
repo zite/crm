@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@tanstack/react-router';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Chipput } from '../../ui/Button';
 import { FactRow } from '../../ui/Layout';
@@ -86,7 +86,7 @@ export function LeadFacts({ lead }: { lead: Lead }) {
       {(lead.sourceDetail || lead.formName) && (
         <FactRow label="Came from">
           {lead.formId && lead.formName ? (
-            <Link to={`/outreach/forms/${lead.formId}`} className="truncate text-ui text-accent hover:underline">
+            <Link to="/outreach/forms/$id" params={{ id: lead.formId }} className="truncate text-ui text-accent hover:underline">
               {lead.formName}
             </Link>
           ) : (

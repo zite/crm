@@ -4,7 +4,7 @@ import { useProducts } from '../quotes/queries';
 import { useWorkspace } from '../../lib/workspace';
 import { billingLabel } from '@project/shared/quotes';
 import type { Billing } from '@project/shared/constants';
-import type { ListProductsOutputType } from 'zitejs/api';
+import type { ListProductsOutputType } from '../../functions/listProducts.functions';
 
 export type Product = ListProductsOutputType['products'][number];
 

@@ -1,5 +1,5 @@
 import { ArrowSquareOut } from '@phosphor-icons/react';
-import { Link } from 'react-router-dom';
+import { Link } from '@tanstack/react-router';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Chipput } from '../../ui/Button';
 import { Badge } from '../../ui/Chip';
@@ -200,7 +200,7 @@ export function CompanyFacts({ company, parentName, columns = 1 }: { company: Co
             />
           </ChipValue>
         ) : company.parentCompanyId ? (
-          <Link to={`/companies/${company.parentCompanyId}`} className="truncate text-ui text-accent hover:underline">
+          <Link to="/companies/$id" params={{ id: company.parentCompanyId }} className="truncate text-ui text-accent hover:underline">
             {company.parentName ?? parentName ?? 'Parent company'}
           </Link>
         ) : (

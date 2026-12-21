@@ -2,7 +2,8 @@ import { ArrowDown, ArrowUp, Plus, SlidersHorizontal } from '@phosphor-icons/rea
 import { useMutation } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { deleteCustomField, saveCustomField } from 'zitejs/api';
+import { deleteCustomField } from '../../functions/deleteCustomField.functions';
+import { saveCustomField } from '../../functions/saveCustomField.functions';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
 import { FormDialog } from '../../ui/Dialog';
@@ -50,7 +51,7 @@ export function PropertiesSection() {
   };
 
   const save = useMutation({
-    mutationFn: (input: Parameters<typeof saveCustomField>[0]) => saveCustomField(input),
+    mutationFn: (input: NonNullable<Parameters<typeof saveCustomField>[0]>['data']) => saveCustomField({ data: input ?? {} }),
     onSuccess: result => {
       afterWrite();
       toast.success(result.created ? 'Property added' : 'Property saved');
@@ -60,7 +61,7 @@ export function PropertiesSection() {
   });
 
   const remove = useMutation({
-    mutationFn: (input: { fieldId: string; confirm?: boolean }) => deleteCustomField(input),
+    mutationFn: (input: { fieldId: string; confirm?: boolean }) => deleteCustomField({ data: input ?? {} }),
     onSuccess: () => {
       afterWrite();
       toast.success('Property deleted');
@@ -71,7 +72,7 @@ export function PropertiesSection() {
   /** The first call always refuses and tells us what is at stake; that message is the confirmation. */
   const onDelete = async (field: CustomField) => {
     try {
-      await deleteCustomField({ fieldId: field.id });
+      await deleteCustomField({ data: { fieldId: field.id } });
       afterWrite();
       toast.success('Property deleted');
     } catch (error) {
@@ -217,7 +218,7 @@ export function PropertiesSection() {
   );
 }
 
-function PropertyDialog({ object, field, onClose, onSave, pending }: { object: CustomFieldObject; field: CustomField | null; onClose: () => void; onSave: (input: Parameters<typeof saveCustomField>[0]) => void; pending: boolean }) {
+function PropertyDialog({ object, field, onClose, onSave, pending }: { object: CustomFieldObject; field: CustomField | null; onClose: () => void; onSave: (input: NonNullable<Parameters<typeof saveCustomField>[0]>['data']) => void; pending: boolean }) {
   const [label, setLabel] = useState(field?.label ?? '');
   const [type, setType] = useState<CustomFieldType>((field?.type as CustomFieldType) ?? 'Text');
   const [options, setOptions] = useState((field?.options ?? []).join('\n'));

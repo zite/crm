@@ -1,9 +1,9 @@
 import { FileText, ListPlus, Receipt } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { saveLineItems } from 'zitejs/api';
+import { saveLineItems } from '../../functions/saveLineItems.functions';
 import { Button } from '../../ui/Button';
 import { Section, Skeleton } from '../../ui/Layout';
 import { errorMessage } from '../../lib/errors';
@@ -38,7 +38,7 @@ export function DealLineItems({ dealId, canEdit }: { dealId: string; canEdit: bo
   }, [saved, draft]);
 
   const save = useMutation({
-    mutationFn: (next: EditableLine[]) => saveLineItems({ dealId, items: toPayload(next) }),
+    mutationFn: (next: EditableLine[]) => saveLineItems({ data: { dealId, items: toPayload(next) } }),
     onSuccess: result => {
       setDraft(null);
       setShowErrors(false);
@@ -60,7 +60,7 @@ export function DealLineItems({ dealId, canEdit }: { dealId: string; canEdit: bo
   const action = (
     <div className="flex items-center gap-1.5">
       {lines.length > 0 && ws.can('quotes.manage') && (
-        <Button variant="ghost" size="xs" leading={<FileText size={14} />} onClick={() => navigate(`/quotes/new?deal=${dealId}`)}>
+        <Button variant="ghost" size="xs" leading={<FileText size={14} />} onClick={() => navigate({ to: '/quotes/$id', params: { id: 'new' }, search: { deal: dealId } })}>
           New quote
         </Button>
       )}

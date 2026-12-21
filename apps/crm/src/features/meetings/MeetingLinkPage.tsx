@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowSquareOut, CalendarBlank, Copy, Trash, Warning } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import {
   DURATION_OPTIONS,
@@ -54,12 +54,14 @@ type Draft = {
  * anyone else does.
  */
 export function MeetingLinkPage() {
-  const { id = '' } = useParams();
+  const { id = '' } = useParams({ strict: false });
   const ws = useWorkspace();
   const navigate = useNavigate();
   const actions = useAppActions();
-  const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'bookings' ? 'bookings' : 'setup';
+  const params = useSearch({ from: '/_app/outreach/meetings/$id' });
+  const searchNavigate = useNavigate({ from: '/outreach/meetings/$id' });
+  const setParams = (search: typeof params, opts?: { replace?: boolean }) => searchNavigate({ search, replace: opts?.replace });
+  const tab = (params.tab ?? null) === 'bookings' ? 'bookings' : 'setup';
 
   const query = useBookingPage(id);
   const remove = useDeleteBookingPage();
@@ -302,7 +304,7 @@ export function MeetingLinkPage() {
                     try {
                       await remove.mutateAsync({ id, confirmUpcoming: true });
                       toast.success(`${draft.name} deleted`);
-                      navigate('/outreach/meetings');
+                      navigate({ to: '/outreach/meetings' });
                     } catch (e) {
                       toast.error(errorMessage(e, 'Couldn’t delete the meeting link'));
                     }

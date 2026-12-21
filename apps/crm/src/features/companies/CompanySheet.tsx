@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowSquareOut } from '@phosphor-icons/react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
 import { Card, Section, Skeleton } from '../../ui/Layout';
@@ -32,7 +32,7 @@ export function CompanySheet() {
 
   const go = (path: string) => {
     openPeek(null);
-    navigate(path);
+    navigate({ href: path });
   };
 
   return (

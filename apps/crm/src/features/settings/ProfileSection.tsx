@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { updateProfile } from 'zitejs/api';
+import { updateProfile } from '../../functions/updateProfile.functions';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Input, Select, SwitchRow, Textarea } from '../../ui/Form';
@@ -44,7 +44,7 @@ export function ProfileSection() {
   const [theme, setTheme] = useState<Theme>(readTheme);
 
   const save = useMutation({
-    mutationFn: (patch: Parameters<typeof updateProfile>[0]) => updateProfile(patch),
+    mutationFn: (patch: NonNullable<Parameters<typeof updateProfile>[0]>['data']) => updateProfile({ data: patch ?? {} }),
     onSuccess: () => {
       void invalidate();
       toast.success('Profile saved');

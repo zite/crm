@@ -1,6 +1,6 @@
 import { ArrowRight, Clock, Target, Warning } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@tanstack/react-router';
 import { Card } from '../../ui/Layout';
 import { cn } from '../../ui/cn';
 import { CompanyMark, Money } from '../../glyphs';
@@ -30,7 +30,7 @@ export function AttentionGroup({ reason, deals, total, today }: { reason: Reason
         <h3 className="text-ui font-semibold text-ink">{head.title}</h3>
         <span className="tabular text-meta text-ink-3">{total}</span>
         <span className="hidden truncate text-meta text-ink-3 sm:inline">· {head.blurb}</span>
-        <Link to={`/deals?filter=${head.filter}`} className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-meta font-medium text-accent hover:bg-hover">
+        <Link to="/deals" search={{ filter: head.filter }} className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-meta font-medium text-accent hover:bg-hover">
           {total > deals.length ? `See all ${total}` : 'See all'}
           <ArrowRight size={12} weight="bold" />
         </Link>
@@ -38,7 +38,7 @@ export function AttentionGroup({ reason, deals, total, today }: { reason: Reason
       <ul className="border-t border-line">
         {deals.map((deal, index) => (
           <li key={deal.id} className={cn(index > 0 && 'border-t border-line')}>
-            <Link to={`/deals/${deal.id}`} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-hover/60">
+            <Link to="/deals/$id" params={{ id: deal.id }} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-hover/60">
               <CompanyMark name={deal.companyName ?? deal.name} id={deal.companyId ?? deal.id} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-ui font-medium text-ink">{deal.name}</span>

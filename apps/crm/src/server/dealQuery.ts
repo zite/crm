@@ -128,7 +128,7 @@ export async function queryDeals(f: DealFilters, sort: { key: DealSortKey; dir: 
         lastActivityAt: iso(r.lastActivityAt),
         position: num(r.position),
         tagIds: json<string[]>(r.tagIds, []),
-        customFields: json<Record<string, unknown>>(r.customFields, {}),
+        customFields: json<Record<string, any>>(r.customFields, {}),
         archived: bool(r.archived),
         quoteCount: num(r.quoteTotal),
         nextStep: next.get(String(r.id)) ?? null,

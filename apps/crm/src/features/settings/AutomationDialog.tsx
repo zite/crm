@@ -1,6 +1,6 @@
 import { Plus, X } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
-import type { saveAutomation } from 'zitejs/api';
+import type { saveAutomation } from '../../functions/saveAutomation.functions';
 import { Button } from '../../ui/Button';
 import { FormDialog } from '../../ui/Dialog';
 import { Field, Input, Select, SwitchRow } from '../../ui/Form';
@@ -10,7 +10,7 @@ import { useWorkspace } from '../../lib/workspace';
 import type { AutomationRow } from './AutomationsSection';
 import { ACTION_OPTIONS, CONDITION_OPTIONS, OP_LABEL, SET_FIELD_OPTIONS, TRIGGER_OPTIONS, automationSentence, conditionOption, triggerOption, type Names } from './automationText';
 
-type SaveInput = Parameters<typeof saveAutomation>[0];
+type SaveInput = NonNullable<Parameters<typeof saveAutomation>[0]>['data'];
 type Condition = SaveInput['conditions'][number];
 type Action = SaveInput['actions'][number];
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { useNavigate } from 'react-router-dom';
-import { createDeal } from 'zitejs/api';
+import { useNavigate } from '@tanstack/react-router';
+import { createDeal } from '../../functions/createDeal.functions';
 import { Field, FieldRow, Input, Textarea } from '../../ui/Form';
 import { FormDialog } from '../../ui/Dialog';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../ui/Menu';
@@ -62,7 +62,7 @@ export default function CreateDealDialog({ open, onOpenChange, defaults }: { ope
     setPending(true);
     try {
       const amountValue = amount.trim() ? Number(amount.replace(/[^0-9.]/g, '')) : null;
-      const result = await createDeal({
+      const result = await createDeal({ data: {
         name: name.trim(),
         companyId: company?.id ?? null,
         contactId: contact?.id ?? null,
@@ -74,10 +74,10 @@ export default function CreateDealDialog({ open, onOpenChange, defaults }: { ope
         source,
         description: description.trim() || null,
         nextTask: firstTask.trim() ? { title: firstTask.trim(), dueDate: todayString() } : null,
-      });
+      } });
       invalidateDeal(qc);
       onOpenChange(false);
-      toast.success('Deal created', { action: { label: 'Open', onClick: () => navigate(`/deals/${result.id}`) } });
+      toast.success('Deal created', { action: { label: 'Open', onClick: () => navigate({ to: '/deals/$id', params: { id: result.id } }) } });
     } catch (e) {
       setError(errorMessage(e, 'Couldn’t create that deal'));
     } finally {

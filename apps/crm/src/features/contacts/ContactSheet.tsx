@@ -1,6 +1,6 @@
 import { ArrowSquareOut, EnvelopeSimple } from '@phosphor-icons/react';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -33,7 +33,7 @@ export function ContactSheet() {
 
   const go = (path: string) => {
     openPeek(null);
-    navigate(path);
+    navigate({ href: path });
   };
 
   const reach = data ? reachability(data.contact) : null;
@@ -88,7 +88,7 @@ export function ContactSheet() {
 
             {data.company && (
               <Link
-                to={`/companies/${data.company.id}`}
+                to="/companies/$id" params={{ id: data.company.id }}
                 onClick={() => openPeek(null)}
                 className="flex items-center gap-2 rounded-lg border border-line bg-card px-3 py-2 text-ui text-ink transition-colors hover:bg-hover"
               >

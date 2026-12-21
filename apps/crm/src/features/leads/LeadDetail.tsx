@@ -1,6 +1,6 @@
 import { ArrowSquareOut, BookmarkSimple, CheckSquare, EnvelopeSimple, Plus, Prohibit, Trophy, User, Warning } from '@phosphor-icons/react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Card, Section, Skeleton } from '../../ui/Layout';
@@ -66,10 +66,10 @@ export function LeadDetail({ leadId, compact }: { leadId: string; compact?: bool
           <p className="mt-1 text-meta text-ink-2">This lead is a real record now. Everything logged on it moved across.</p>
           <div className="mt-3 flex flex-col gap-1.5">
             {data.converted.contact && (
-              <ConvertedLink icon={<User size={15} className="text-ink-3" />} label={data.converted.contact.name} hint={data.converted.contact.title ?? data.converted.contact.email} onClick={() => navigate(`/contacts/${data.converted.contact!.id}`)} />
+              <ConvertedLink icon={<User size={15} className="text-ink-3" />} label={data.converted.contact.name} hint={data.converted.contact.title ?? data.converted.contact.email} onClick={() => navigate({ to: '/contacts/$id', params: { id: data.converted.contact!.id } })} />
             )}
             {data.converted.company && (
-              <ConvertedLink icon={<CompanyMark name={data.converted.company.name} id={data.converted.company.id} size="xs" />} label={data.converted.company.name} hint={data.converted.company.domain} onClick={() => navigate(`/companies/${data.converted.company!.id}`)} />
+              <ConvertedLink icon={<CompanyMark name={data.converted.company.name} id={data.converted.company.id} size="xs" />} label={data.converted.company.name} hint={data.converted.company.domain} onClick={() => navigate({ to: '/companies/$id', params: { id: data.converted.company!.id } })} />
             )}
             {data.converted.deal && (
               <ConvertedLink
@@ -77,7 +77,7 @@ export function LeadDetail({ leadId, compact }: { leadId: string; compact?: bool
                 label={data.converted.deal.name}
                 hint={data.converted.deal.status}
                 trailing={<Money value={data.converted.deal.amount} />}
-                onClick={() => navigate(`/deals/${data.converted.deal!.id}`)}
+                onClick={() => navigate({ to: '/deals/$id', params: { id: data.converted.deal!.id } })}
               />
             )}
             {!data.converted.contact && !data.converted.company && !data.converted.deal && <p className="text-ui text-ink-2">The records it became have since been deleted.</p>}

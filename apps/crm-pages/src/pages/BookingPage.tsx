@@ -1,8 +1,9 @@
 import { ArrowLeft, CalendarCheck, CalendarX, Check, Clock, MapPin, X } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
-import { getAvailability, manageBooking, type ManageBookingOutputType } from 'zitejs/api';
+import { useNavigate, useParams } from '@tanstack/react-router';
+import { getAvailability } from '../functions/getAvailability.functions';
+import { manageBooking, type ManageBookingOutputType } from '../functions/manageBooking.functions';
 import { describeSlot, zoneAbbreviation, zoneCity } from '@project/shared/availability';
 import { addDays, startOfMonth, todayIn, zonedParts } from '@project/shared/dates';
 import { Badge, Button, Card, Field, Loading, Masthead, Notice, Page, Textarea, cn } from '../ui/kit';
@@ -22,7 +23,8 @@ import { CalendarSkeleton, MonthGrid, SlotColumn, TimezoneSelect, downloadIcs, g
 type Booking = ManageBookingOutputType;
 
 export default function BookingPage() {
-  const { token = '' } = useParams();
+  const { token = '' } = useParams({ strict: false });
+  const navigate = useNavigate();
   const org = useOrg();
   const qc = useQueryClient();
   const [timezone, setTimezone] = useState(() => guessTimezone());
@@ -31,12 +33,12 @@ export default function BookingPage() {
 
   const query = useQuery({
     queryKey: ['booking', token],
-    queryFn: () => manageBooking({ token, action: 'get' }),
+    queryFn: () => manageBooking({ data: { token, action: 'get' } }),
     retry: (count, error) => count < 2 && !/couldn’t find|NOT_FOUND/i.test(String((error as Error)?.message)),
   });
 
   const act = useMutation({
-    mutationFn: manageBooking,
+    mutationFn: (variables: { token: string; action: 'reschedule' | 'cancel'; start?: string; timezone?: string; reason?: string }) => manageBooking({ data: variables }),
     onSuccess: (result, variables) => {
       qc.setQueryData(['booking', token], result);
       void qc.invalidateQueries({ queryKey: ['availability'] });
@@ -147,7 +149,7 @@ export default function BookingPage() {
             )}
             {(booking.status === 'canceled' || booking.status === 'past') && booking.slug && (
               <div>
-                <Button variant="primary" onClick={() => (window.location.hash = `#/m/${booking.slug}`)}>
+                <Button variant="primary" onClick={() => navigate({ to: '/m/$slug', params: { slug: booking.slug } })}>
                   Book another time
                 </Button>
               </div>
@@ -199,7 +201,7 @@ function Reschedule({
 
   const availability = useQuery({
     queryKey: ['availability', booking.slug, timezone, month, token],
-    queryFn: () => getAvailability({ slug: booking.slug, timezone, from: month, to: monthEnd, bookingToken: token }),
+    queryFn: () => getAvailability({ data: { slug: booking.slug, timezone, from: month, to: monthEnd, bookingToken: token } }),
   });
   const days = availability.data?.days ?? [];
   const bySlotDay = useMemo(() => new Map(days.map(d => [d.day, d.slots])), [days]);

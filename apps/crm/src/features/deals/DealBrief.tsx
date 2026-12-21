@@ -1,6 +1,6 @@
 import { Sparkle, Warning } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
-import { aiDealBrief } from 'zitejs/api';
+import { aiDealBrief } from '../../functions/aiDealBrief.functions';
 import { Button } from '../../ui/Button';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from '../../ui/Dialog';
 import { Skeleton } from '../../ui/Layout';
@@ -18,7 +18,7 @@ export function DealBriefDialog({ open, onOpenChange, dealId, dealName, companyI
   const actions = useAppActions();
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['deal-brief', dealId],
-    queryFn: () => aiDealBrief({ id: dealId, today: todayString() }),
+    queryFn: () => aiDealBrief({ data: { id: dealId, today: todayString() } }),
     enabled: open,
     staleTime: 60_000,
   });

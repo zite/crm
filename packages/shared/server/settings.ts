@@ -101,6 +101,22 @@ function toSettings(r: Record<string, unknown>): OrgSettings {
   };
 }
 
+const UNSAVED_SETTINGS = {
+  id: '00000000-0000-0000-0000-000000000000',
+  organizationName: 'Your organization',
+  currency: 'USD',
+  timezone: 'America/New_York',
+  fiscalYearStartMonth: 1,
+  defaultRole: 'Rep',
+  nextQuoteNumber: 1001,
+};
+
+/** The settings, for reads: getSettings without creating the row, whose defaults stand in until the app's check-in makes it. */
+export async function readSettings(): Promise<OrgSettings> {
+  const { rows } = await zite.sql({ query: `SELECT * FROM "Settings" ORDER BY created_at ASC LIMIT 1`, params: [] });
+  return toSettings(rows[0] ?? UNSAVED_SETTINGS);
+}
+
 export async function getSettings(): Promise<OrgSettings> {
   const { rows } = await zite.sql({ query: `SELECT * FROM "Settings" ORDER BY created_at ASC LIMIT 1`, params: [] });
   if (rows[0]) return toSettings(rows[0]);
@@ -130,11 +146,11 @@ export async function updateSettings(id: string, patch: Partial<Omit<OrgSettings
   if (Object.keys(record).length) await zite.settings.update({ id, record: record as never });
 }
 
-/** A link into the CRM app (hash route), for emails and notifications. */
+/** A link into the CRM app for emails and notifications. */
 export function appLink(path: string) {
   const base = (process.env.ZITE_APP_URL ?? '').replace(/\/+$/, '');
   const clean = path.startsWith('/') ? path : `/${path}`;
-  return base ? `${base}/#${clean}` : '';
+  return base ? `${base}${clean}` : '';
 }
 
 /** A link into CRM Pages. The public app records its own URL into Settings on first visit. */
@@ -142,5 +158,5 @@ export function pagesLink(settings: Pick<OrgSettings, 'pagesUrl'>, path: string)
   const base = (settings.pagesUrl ?? '').replace(/\/+$/, '');
   if (!base) return '';
   const clean = path.startsWith('/') ? path : `/${path}`;
-  return `${base}/#${clean}`;
+  return `${base}${clean}`;
 }

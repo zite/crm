@@ -1,6 +1,6 @@
 import { ArrowSquareOut, Copy, DotsThree, Note, Pause, Play, Plus, Trash, WarningCircle } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
 import { EmptyState, ListSkeleton, PageHeader } from '../../ui/Layout';
@@ -141,7 +141,7 @@ export function FormsPage() {
             rows={forms}
             columns={columns}
             getId={f => f.id}
-            onRowClick={form => navigate(`/outreach/forms/${form.id}`)}
+            onRowClick={form => navigate({ to: '/outreach/forms/$id', params: { id: form.id } })}
             rowMenu={form => (
               <Menu>
                 <MenuTrigger asChild>
@@ -150,7 +150,7 @@ export function FormsPage() {
                   </Button>
                 </MenuTrigger>
                 <MenuContent align="end">
-                  <MenuItem onSelect={() => navigate(`/outreach/forms/${form.id}`)}>Open editor</MenuItem>
+                  <MenuItem onSelect={() => navigate({ to: '/outreach/forms/$id', params: { id: form.id } })}>Open editor</MenuItem>
                   {publicUrl(pagesUrl, form.slug) && (
                     <MenuItem icon={<ArrowSquareOut size={16} />} onSelect={() => window.open(publicUrl(pagesUrl, form.slug), '_blank', 'noopener')}>
                       View the live form

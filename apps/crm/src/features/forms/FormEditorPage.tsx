@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowSquareOut, Check, Copy, DotsThree, Note, Pause, Play, Trash } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -43,7 +43,7 @@ type Draft = {
  * is public, and nobody should publish a half-finished question by accident.
  */
 export function FormEditorPage() {
-  const { id = '' } = useParams();
+  const { id = '' } = useParams({ strict: false });
   const ws = useWorkspace();
   const navigate = useNavigate();
   const appActions = useAppActions();
@@ -95,7 +95,7 @@ export function FormEditorPage() {
         icon={<Note size={22} weight="duotone" />}
         title="That form isn’t here"
         actions={
-          <Button variant="primary" onClick={() => navigate('/outreach/forms')}>
+          <Button variant="primary" onClick={() => navigate({ to: '/outreach/forms' })}>
             Back to forms
           </Button>
         }
@@ -176,7 +176,7 @@ export function FormEditorPage() {
         actions={
           <>
             {form.newLeads > 0 && (
-              <Button variant="secondary" size="sm" onClick={() => navigate(`/leads?form=${form.id}`)}>
+              <Button variant="secondary" size="sm" onClick={() => navigate({ to: '/leads', search: { form: form.id } })}>
                 {form.newLeads} {form.newLeads === 1 ? 'lead' : 'leads'}
               </Button>
             )}
@@ -223,7 +223,7 @@ export function FormEditorPage() {
                           destructive: true,
                         });
                         if (!ok) return;
-                        remove.mutate(form.id, { onSuccess: () => navigate('/outreach/forms') });
+                        remove.mutate(form.id, { onSuccess: () => navigate({ to: '/outreach/forms' }) });
                       }}
                     >
                       Delete form

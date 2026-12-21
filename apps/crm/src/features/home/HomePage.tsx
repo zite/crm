@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowSquareOut, CalendarBlank, CheckCircle, Compass, MapPin, Plus, Sun, Tray, WarningCircle } from '@phosphor-icons/react';
 import { useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useRouter, type ErrorComponentProps } from '@tanstack/react-router';
+import { useQueryClient, useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
@@ -21,7 +21,7 @@ import { joinUrl, localDay, meetingMinutes } from '../tasks/meetingHelpers';
 import { metaFor } from '../inbox/notificationMeta';
 import { AttentionCard, AttentionGroup } from './AttentionCard';
 import { QuarterCard } from './QuarterCard';
-import { greeting, stateSentence, useHome, type HomeData } from './homeData';
+import { greeting, homeQuery, stateSentence, useHome, type HomeData } from './homeData';
 
 /**
  * Home is a worklist. The day comes first — meetings in time order, then what
@@ -36,23 +36,22 @@ export function HomePage() {
   const today = todayString();
   useDocumentTitle('Home', ws.settings.organizationName);
 
-  const query = useHome();
+  const { data } = useHome();
   const inbox = useNotifications('all');
-  const data = query.data;
 
-  const meetingsToday = useMemo(() => (data?.meetings ?? []).filter(m => localDay(m.occurredAt) === today), [data, today]);
-  const tasks = data?.tasks ?? [];
+  const meetingsToday = useMemo(() => data.meetings.filter(m => localDay(m.occurredAt) === today), [data, today]);
+  const tasks = data.tasks;
   const overdue = tasks.filter(t => t.dueDate && t.dueDate < today);
   const dueToday = tasks.filter(t => t.dueDate === today);
-  const attention = data?.attention;
-  const attentionTotal = (attention?.counts.stalled ?? 0) + (attention?.counts.noNextStep ?? 0) + (attention?.counts.closingSoon ?? 0);
+  const attention = data.attention;
+  const attentionTotal = attention.counts.stalled + attention.counts.noNextStep + attention.counts.closingSoon;
   const recent = (inbox.data?.notifications ?? []).slice(0, 5);
   const canEdit = ws.can('records.edit');
 
   // Ticking a task has to feel instant: drop it from Home's own cache before the
   // call, put it back if the call fails, and let the invalidate settle the truth.
   const setDone = (id: string) => {
-    const key = ['home', today];
+    const key = homeQuery(today).queryKey;
     const previous = qc.getQueryData<HomeData>(key);
     if (previous) {
       const task = previous.tasks.find(t => t.id === id);
@@ -71,7 +70,7 @@ export function HomePage() {
   };
 
   const firstName = ws.me.name.split(' ')[0];
-  const nothingAtAll = Boolean(data) && !tasks.length && !meetingsToday.length && !attentionTotal && (data?.quarter.openCount ?? 0) === 0;
+  const nothingAtAll = !tasks.length && !meetingsToday.length && !attentionTotal && data.quarter.openCount === 0;
 
   return (
     <div className="flex min-h-full flex-col">
@@ -83,7 +82,7 @@ export function HomePage() {
           </span>
         }
         title={`${greeting()}, ${firstName}`}
-        description={data ? stateSentence({ dueToday: data.counts.dueToday, overdue: data.counts.overdue, newLeads: data.counts.newLeads }, meetingsToday.length) : ' '}
+        description={stateSentence({ dueToday: data.counts.dueToday, overdue: data.counts.overdue, newLeads: data.counts.newLeads }, meetingsToday.length)}
         actions={
           canEdit && (
             <>
@@ -99,46 +98,21 @@ export function HomePage() {
       />
 
       <div className="mx-auto w-full max-w-[1120px] px-5 pt-5 sm:px-8">
-        {query.isPending ? (
-          <Skeleton className="h-[104px] rounded-lg" />
-        ) : (
-          // Every hint says something true about the number beside it, zero included,
-          // so the four cells never read as a template with the values swapped in.
-          <StatStrip
+        {/* Every hint says something true about the number beside it, zero included,
+            so the four cells never read as a template with the values swapped in. */}
+        <StatStrip
             items={[
-              { label: 'Due today', value: data?.counts.dueToday ?? 0, hint: data?.counts.dueToday ? 'Tasks with today’s date' : 'Nothing due', onClick: () => navigate('/tasks') },
-              { label: 'Overdue', value: data?.counts.overdue ?? 0, hint: data?.counts.overdue ? 'Past their due date' : 'Nothing slipped', onClick: () => navigate('/tasks?tab=overdue') },
-              { label: 'Meetings today', value: meetingsToday.length, hint: meetingsToday.length ? `First at ${time(meetingsToday[0].occurredAt)}` : 'Calendar is clear', onClick: () => navigate('/tasks/meetings') },
-              { label: 'New leads', value: data?.counts.newLeads ?? 0, hint: data?.counts.newLeads ? 'Waiting to be triaged' : 'All triaged', onClick: () => navigate(data?.counts.newLeads ? '/leads/review' : '/leads') },
+              { label: 'Due today', value: data.counts.dueToday, hint: data.counts.dueToday ? 'Tasks with today’s date' : 'Nothing due', onClick: () => navigate({ to: '/tasks' }) },
+              { label: 'Overdue', value: data.counts.overdue, hint: data.counts.overdue ? 'Past their due date' : 'Nothing slipped', onClick: () => navigate({ to: '/tasks', search: { tab: 'overdue' } }) },
+              { label: 'Meetings today', value: meetingsToday.length, hint: meetingsToday.length ? `First at ${time(meetingsToday[0].occurredAt)}` : 'Calendar is clear', onClick: () => navigate({ to: '/tasks/meetings' }) },
+              { label: 'New leads', value: data.counts.newLeads, hint: data.counts.newLeads ? 'Waiting to be triaged' : 'All triaged', onClick: () => navigate({ href: data.counts.newLeads ? '/leads/review' : '/leads' }) },
             ]}
           />
-        )}
       </div>
 
       <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-6 px-5 py-6 sm:px-8 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-6">
-          {query.isPending ? (
-            <>
-              <Skeleton className="h-[220px] rounded-lg" />
-              <Skeleton className="h-[260px] rounded-lg" />
-            </>
-          ) : query.isError ? (
-            // A failed fetch used to render "Your day is clear" — the one thing Home
-            // must never say when it doesn't know.
-            <Card>
-              <EmptyState
-                icon={<WarningCircle size={22} weight="duotone" />}
-                title="Your day didn’t load"
-                actions={
-                  <Button variant="primary" onClick={() => void query.refetch()}>
-                    Try again
-                  </Button>
-                }
-              >
-                {errorMessage(query.error, 'Something went wrong fetching your work.')}
-              </EmptyState>
-            </Card>
-          ) : nothingAtAll ? (
+          {nothingAtAll ? (
             <Card>
               <EmptyState
                 icon={<Compass size={22} weight="duotone" />}
@@ -177,7 +151,7 @@ export function HomePage() {
                 today={today}
                 canEdit={canEdit}
                 onComplete={setDone}
-                upcomingCount={data?.counts.upcoming ?? 0}
+                upcomingCount={data.counts.upcoming}
               />
 
               <section className="flex flex-col gap-3">
@@ -196,9 +170,9 @@ export function HomePage() {
                   </Card>
                 ) : (
                   <AttentionCard>
-                    <AttentionGroup reason="stalled" deals={attention?.stalled ?? []} total={attention?.counts.stalled ?? 0} today={today} />
-                    <AttentionGroup reason="noNextStep" deals={attention?.noNextStep ?? []} total={attention?.counts.noNextStep ?? 0} today={today} />
-                    <AttentionGroup reason="closingSoon" deals={attention?.closingSoon ?? []} total={attention?.counts.closingSoon ?? 0} today={today} />
+                    <AttentionGroup reason="stalled" deals={attention.stalled} total={attention.counts.stalled} today={today} />
+                    <AttentionGroup reason="noNextStep" deals={attention.noNextStep} total={attention.counts.noNextStep} today={today} />
+                    <AttentionGroup reason="closingSoon" deals={attention.closingSoon} total={attention.counts.closingSoon} today={today} />
                   </AttentionCard>
                 )}
               </section>
@@ -207,7 +181,7 @@ export function HomePage() {
         </div>
 
         <aside className="flex w-full shrink-0 flex-col gap-6 lg:w-[340px]">
-          {query.isPending ? <Skeleton className="h-[280px] rounded-lg" /> : data ? <QuarterCard quarter={data.quarter} /> : null}
+          <QuarterCard quarter={data.quarter} />
 
           <Card className="overflow-hidden">
             <div className="flex items-center gap-2 px-4 py-3">
@@ -242,7 +216,7 @@ export function HomePage() {
                   const meta = metaFor(notification.kind);
                   return (
                     <li key={notification.id} className={cn(index > 0 && 'border-t border-line')}>
-                      <Link to={notification.link || '/inbox'} className="flex items-start gap-2.5 px-4 py-2.5 transition-colors hover:bg-hover/60">
+                      <Link to={(notification.link || '/inbox') as never} className="flex items-start gap-2.5 px-4 py-2.5 transition-colors hover:bg-hover/60">
                         <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sunken text-ink-2">{meta.icon}</span>
                         <span className="min-w-0 flex-1">
                           <span className={cn('block truncate text-ui', notification.readAt ? 'text-ink-2' : 'font-medium text-ink')}>{notification.title}</span>
@@ -420,8 +394,38 @@ function TaskBody({ task, related, today }: { task: HomeData['tasks'][number]; r
   );
   if (!related) return <span className="min-w-0 flex-1">{body}</span>;
   return (
-    <Link to={pathFor(related)} className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
+    <Link to={pathFor(related) as never} className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
       {body}
     </Link>
+  );
+}
+
+/** Home's own data failed: say so rather than "Your day is clear", which Home must never say when it doesn't know. */
+export function HomeError({ error, reset }: ErrorComponentProps) {
+  const router = useRouter();
+  const queryReset = useQueryErrorResetBoundary();
+  return (
+    <div className="mx-auto w-full max-w-[1120px] px-5 py-6 sm:px-8">
+      <Card>
+        <EmptyState
+          icon={<WarningCircle size={22} weight="duotone" />}
+          title="Your day didn’t load"
+          actions={
+            <Button
+              variant="primary"
+              onClick={() => {
+                queryReset.reset();
+                reset();
+                void router.invalidate();
+              }}
+            >
+              Try again
+            </Button>
+          }
+        >
+          {errorMessage(error, 'Something went wrong fetching your work.')}
+        </EmptyState>
+      </Card>
+    </div>
   );
 }

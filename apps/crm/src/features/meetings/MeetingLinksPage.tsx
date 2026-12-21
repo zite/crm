@@ -1,6 +1,6 @@
 import { ArrowSquareOut, CalendarBlank, Copy, DotsThree, Link as LinkIcon, Plus, Trash } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { AvatarStack } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
@@ -22,7 +22,7 @@ import { useWorkspace } from '../../lib/workspace';
 import { CreateMeetingLinkDialog } from './CreateMeetingLinkDialog';
 import { availabilitySummary, durationLabel } from './meetingHelpers';
 import { useBookingPages, useDeleteBookingPage, useSaveBookingPage } from './queries';
-import type { ListBookingPagesOutputType } from 'zitejs/api';
+import type { ListBookingPagesOutputType } from '../../functions/listBookingPages.functions';
 
 type Row = ListBookingPagesOutputType['pages'][number];
 
@@ -65,11 +65,11 @@ export function MeetingLinksPage() {
   const nav = useListNav({
     items: rows,
     getId: p => p.id,
-    onOpen: page => navigate(`/outreach/meetings/${page.id}`),
+    onOpen: page => navigate({ to: '/outreach/meetings/$id', params: { id: page.id } }),
     enabled: !actions.paletteOpen && !createOpen,
   });
 
-  const linkFor = (page: Row) => (pagesUrl ? `${pagesUrl}/#/m/${page.slug}` : '');
+  const linkFor = (page: Row) => (pagesUrl ? `${pagesUrl}/m/${page.slug}` : '');
 
   const copyLink = (page: Row) => {
     const url = linkFor(page);
@@ -196,7 +196,7 @@ export function MeetingLinksPage() {
               <MenuItem icon={<ArrowSquareOut size={16} />} disabled={!linkFor(page)} onSelect={() => linkFor(page) && window.open(linkFor(page), '_blank', 'noopener')}>
                 Open the public page
               </MenuItem>
-              <MenuItem icon={<CalendarBlank size={16} />} onSelect={() => navigate(`/outreach/meetings/${page.id}?tab=bookings`)}>
+              <MenuItem icon={<CalendarBlank size={16} />} onSelect={() => navigate({ to: '/outreach/meetings/$id', params: { id: page.id }, search: { tab: 'bookings' } })}>
                 See its bookings
               </MenuItem>
               {canManage && (
@@ -270,12 +270,12 @@ export function MeetingLinksPage() {
         ) : (
           <>
             {/* The ledger needs 720px; below that the same rows stack. */}
-            <Ledger className="hidden sm:block" rows={rows} columns={columns} getId={p => p.id} onRowClick={page => navigate(`/outreach/meetings/${page.id}`)} focusId={nav.focusId} />
+            <Ledger className="hidden sm:block" rows={rows} columns={columns} getId={p => p.id} onRowClick={page => navigate({ to: '/outreach/meetings/$id', params: { id: page.id } })} focusId={nav.focusId} />
             <ul className="flex flex-col sm:hidden">
               {rows.map(page => (
                 <li key={page.id} className="border-b border-line">
                   <div className="flex items-start gap-3 px-5 py-3.5">
-                    <button type="button" onClick={() => navigate(`/outreach/meetings/${page.id}`)} className="min-w-0 flex-1 text-left">
+                    <button type="button" onClick={() => navigate({ to: '/outreach/meetings/$id', params: { id: page.id } })} className="min-w-0 flex-1 text-left">
                       <div className="flex min-w-0 items-center gap-2">
                         <span className="truncate font-medium text-ink">{page.name}</span>
                         {!page.active && <Badge tone="neutral">Paused</Badge>}
@@ -295,7 +295,7 @@ export function MeetingLinksPage() {
                       </MenuTrigger>
                       <MenuContent align="end">
                         {canManage && <MenuItem onSelect={() => toggleActive(page, !page.active)}>{page.active ? 'Pause it' : 'Take bookings'}</MenuItem>}
-                        <MenuItem onSelect={() => navigate(`/outreach/meetings/${page.id}?tab=bookings`)}>See its bookings</MenuItem>
+                        <MenuItem onSelect={() => navigate({ to: '/outreach/meetings/$id', params: { id: page.id }, search: { tab: 'bookings' } })}>See its bookings</MenuItem>
                         {canManage && (
                           <MenuItem destructive onSelect={() => void confirmDelete(page)}>
                             Delete

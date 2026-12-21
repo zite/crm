@@ -1,8 +1,9 @@
 import { CheckCircle, EnvelopeSimple } from '@phosphor-icons/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { getUnsubscribe, setUnsubscribe } from 'zitejs/api';
+import { useParams } from '@tanstack/react-router';
+import { getUnsubscribe } from '../functions/getUnsubscribe.functions';
+import { setUnsubscribe } from '../functions/setUnsubscribe.functions';
 import { applyBrand } from '../lib/brand';
 import { Button, Card, Loading, Masthead, Notice, Page } from '../ui/kit';
 
@@ -16,13 +17,13 @@ import { Button, Card, Loading, Masthead, Notice, Page } from '../ui/kit';
  * lookup tool.
  */
 export default function UnsubscribePage() {
-  const { token = '' } = useParams();
+  const { token = '' } = useParams({ strict: false });
   const qc = useQueryClient();
   const [justChanged, setJustChanged] = useState<'off' | 'on' | null>(null);
 
   const query = useQuery({
     queryKey: ['unsubscribe', token],
-    queryFn: () => getUnsubscribe({ token }),
+    queryFn: () => getUnsubscribe({ data: { token } }),
     enabled: token.length >= 16,
     retry: false,
   });
@@ -32,7 +33,7 @@ export default function UnsubscribePage() {
   }, [query.data?.brandColor]);
 
   const change = useMutation({
-    mutationFn: (unsubscribed: boolean) => setUnsubscribe({ token, unsubscribed }),
+    mutationFn: (unsubscribed: boolean) => setUnsubscribe({ data: { token, unsubscribed } }),
     onSuccess: (result) => {
       setJustChanged(result.unsubscribed ? 'off' : 'on');
       void qc.invalidateQueries({ queryKey: ['unsubscribe', token] });

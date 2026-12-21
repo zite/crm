@@ -9,7 +9,7 @@ import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, 
 import { Ledger, type Column } from '../../records/Ledger';
 import { FilterChips, ListToolbar } from '../../records/Toolbar';
 import { useListNav } from '../../records/useListNav';
-import { useListState } from '../../records/useListState';
+import { useListState, type ListState } from '../../records/useListState';
 import { useAppActions } from '../../lib/app-actions';
 import { timeAgo } from '../../lib/format';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
@@ -21,6 +21,15 @@ import { useTemplateActions, useTemplates } from './queries';
 
 type Filters = { category?: string; scope?: 'all' | 'mine' | 'shared'; archived?: boolean };
 
+export const TEMPLATES_LIST: ListState<Filters> = {
+  layout: 'list',
+  sort: { key: 'name', dir: 'asc' },
+  groupBy: null,
+  columns: null,
+  filters: { scope: 'all' },
+  search: '',
+};
+
 /** The team's reusable emails: what they are for, who keeps them, and how hard each one works. */
 export function TemplatesPage() {
   const ws = useWorkspace();
@@ -29,14 +38,7 @@ export function TemplatesPage() {
   const [editing, setEditing] = useState<{ template: Template | null } | null>(null);
   useDocumentTitle('Templates', ws.settings.organizationName);
 
-  const list = useListState<Filters>('outreach.templates', {
-    layout: 'list',
-    sort: { key: 'name', dir: 'asc' },
-    groupBy: null,
-    columns: null,
-    filters: { scope: 'all' },
-    search: '',
-  });
+  const list = useListState('outreach.templates', TEMPLATES_LIST);
 
   const query = useTemplates(Boolean(list.state.filters.archived));
   const canWrite = ws.can('outreach.send');

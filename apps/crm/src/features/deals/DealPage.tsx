@@ -1,6 +1,6 @@
 import { ArrowLeft, Archive, CaretRight, DotsThree, PencilSimple, Trash } from '@phosphor-icons/react';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
 import { Card, DetailLayout, EmptyState, PageHeader, Skeleton } from '../../ui/Layout';
@@ -18,29 +18,20 @@ import { hasCents } from '../quotes/lineItems';
 
 /** One deal, full page: header, main column, and the properties rail. */
 export function DealPage() {
-  const { id = '' } = useParams();
+  const { id = '' } = useParams({ strict: false });
   const ws = useWorkspace();
   const navigate = useNavigate();
   const actions = useAppActions();
   const dealActions = useDealActions();
-  const { data, isPending, isError } = useDeal(id);
+  const { data, isError } = useDeal(id);
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
   useDocumentTitle(data?.deal.name ?? 'Deal', ws.settings.organizationName);
 
-  if (isPending) {
-    return (
-      <div className="flex flex-col gap-4 px-5 py-8 sm:px-8">
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-9 w-2/3" />
-        <Skeleton className="h-40 w-full" />
-      </div>
-    );
-  }
-
+  // The route's loader fetched it, so it is here or it failed.
   if (isError || !data) {
     return (
-      <EmptyState icon={<Archive size={22} weight="duotone" />} title="That deal isn’t here" actions={<Button variant="primary" onClick={() => navigate('/deals')}>Back to deals</Button>}>
+      <EmptyState icon={<Archive size={22} weight="duotone" />} title="That deal isn’t here" actions={<Button variant="primary" onClick={() => navigate({ to: '/deals' })}>Back to deals</Button>}>
         It may have been deleted, or the link is out of date.
       </EmptyState>
     );
@@ -60,7 +51,7 @@ export function DealPage() {
             {data.company && (
               <>
                 <CaretRight size={11} className="text-ink-3" />
-                <Link to={`/companies/${data.company.id}`} className="inline-flex items-center gap-1.5 hover:text-ink">
+                <Link to="/companies/$id" params={{ id: data.company.id }} className="inline-flex items-center gap-1.5 hover:text-ink">
                   <CompanyMark name={data.company.name} id={data.company.id} size="xs" />
                   {data.company.name}
                 </Link>
@@ -141,7 +132,7 @@ export function DealPage() {
                   onSelect={async () => {
                     const ok = await actions.confirm({ title: 'Delete this deal?', description: 'Its line items, buying group and stage history go too. Activities and tasks stay on the company and contact.', confirmLabel: 'Delete', destructive: true });
                     if (!ok) return;
-                    dealActions.remove.mutate([deal.id], { onSuccess: () => navigate('/deals') });
+                    dealActions.remove.mutate([deal.id], { onSuccess: () => navigate({ to: '/deals' }) });
                   }}
                 >
                   Delete deal

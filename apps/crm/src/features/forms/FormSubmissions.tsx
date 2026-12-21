@@ -1,6 +1,6 @@
 import { ArrowSquareOut, Tray, WarningCircle } from '@phosphor-icons/react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
 import { EmptyState, ListSkeleton } from '../../ui/Layout';
@@ -45,13 +45,13 @@ export function FormSubmissions({ formId }: { formId: string }) {
       interactive: true,
       cell: s =>
         s.leadId ? (
-          <button className="inline-flex min-w-0 items-center gap-1.5 truncate text-ui text-accent hover:underline" onClick={() => navigate(`/leads/${s.leadId}`)}>
+          <button className="inline-flex min-w-0 items-center gap-1.5 truncate text-ui text-accent hover:underline" onClick={() => navigate({ to: '/leads/$id', params: { id: s.leadId ?? '' } })}>
             <span className="truncate">{s.leadName ?? 'Lead'}</span>
             {s.leadStatus && <span className="shrink-0 text-meta text-ink-3">{s.leadStatus}</span>}
             <ArrowSquareOut size={12} className="shrink-0" />
           </button>
         ) : s.contactId ? (
-          <button className="inline-flex min-w-0 items-center gap-1.5 truncate text-ui text-accent hover:underline" onClick={() => navigate(`/contacts/${s.contactId}`)}>
+          <button className="inline-flex min-w-0 items-center gap-1.5 truncate text-ui text-accent hover:underline" onClick={() => navigate({ to: '/contacts/$id', params: { id: s.contactId ?? '' } })}>
             <span className="truncate">{s.contactName ?? 'Contact'}</span>
             <ArrowSquareOut size={12} className="shrink-0" />
           </button>
@@ -176,7 +176,7 @@ function AnswerSheet({ submission, onClose }: { submission?: Submission; onClose
         {became && (
           <button
             type="button"
-            onClick={() => navigate(became.to)}
+            onClick={() => navigate({ href: became.to })}
             className="mb-5 flex w-full items-center gap-2 rounded-md border border-line bg-card px-3 py-2.5 text-left transition-colors hover:bg-hover/60"
           >
             <span className="min-w-0 flex-1">

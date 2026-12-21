@@ -1,6 +1,6 @@
 import { Archive, ArrowLeft, ArrowSquareOut, Buildings, CaretRight, CopySimple, DotsThree, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
 import { Card, DetailLayout, EmptyState, PageHeader, Skeleton } from '../../ui/Layout';
@@ -28,12 +28,12 @@ const TABS = ['overview', 'contacts', 'deals', 'activity', 'files'] as const;
 
 /** One company, full page: header, tabs, and the properties rail. */
 export function CompanyPage() {
-  const { id = '', tab } = useParams();
+  const { id = '', tab } = useParams({ strict: false });
   const ws = useWorkspace();
   const navigate = useNavigate();
   const appActions = useAppActions();
   const actions = useCompanyActions();
-  const { data, isPending, isError } = useCompany(id);
+  const { data, isError } = useCompany(id);
   const timeline = useTimeline('company', id);
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
@@ -47,45 +47,10 @@ export function CompanyPage() {
     setRenaming(false);
   }, [id]);
 
-  // Shaped like the page it becomes — mark, name, tabs, three figures and the
-  // 320px rail — so nothing jumps sideways when the company arrives.
-  if (isPending) {
-    return (
-      <div className="flex min-h-full flex-col">
-        <header className="bg-paper px-5 pt-6 sm:px-8">
-          <Skeleton className="mb-1.5 h-5 w-32" />
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-14 w-14 rounded-lg" />
-            <Skeleton className="h-9 w-[320px]" />
-          </div>
-          <Skeleton className="mt-1.5 h-5 w-64" />
-          <div className="mt-5 flex gap-6 border-b border-line pb-3">
-            {[64, 78, 60, 66, 46].map(w => (
-              <Skeleton key={w} className="h-4" style={{ width: w }} />
-            ))}
-          </div>
-        </header>
-        <div className="flex flex-col gap-6 px-5 py-6 sm:px-8 lg:flex-row lg:items-start">
-          <div className="flex min-w-0 flex-1 flex-col gap-6">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Skeleton className="h-[86px] rounded-lg" />
-              <Skeleton className="h-[86px] rounded-lg" />
-              <Skeleton className="h-[86px] rounded-lg" />
-            </div>
-            <Skeleton className="h-6 w-28" />
-            <Skeleton className="h-16 rounded-lg" />
-            <Skeleton className="h-6 w-20" />
-            <Skeleton className="h-24 rounded-lg" />
-          </div>
-          <Skeleton className="h-[420px] w-full shrink-0 rounded-lg lg:w-[320px]" />
-        </div>
-      </div>
-    );
-  }
-
+  // The route's loader fetched it, so it is here or it failed.
   if (isError || !data) {
     return (
-      <EmptyState icon={<Buildings size={22} weight="duotone" />} title="That company isn’t here" actions={<Button variant="primary" onClick={() => navigate('/companies')}>Back to companies</Button>}>
+      <EmptyState icon={<Buildings size={22} weight="duotone" />} title="That company isn’t here" actions={<Button variant="primary" onClick={() => navigate({ to: '/companies' })}>Back to companies</Button>}>
         It may have been deleted or merged into another record, or the link is out of date.
       </EmptyState>
     );
@@ -105,7 +70,7 @@ export function CompanyPage() {
             {data.parent && (
               <>
                 <CaretRight size={11} className="text-ink-3" />
-                <Link to={`/companies/${data.parent.id}`} className="inline-flex items-center gap-1.5 hover:text-ink">
+                <Link to="/companies/$id" params={{ id: data.parent.id }} className="inline-flex items-center gap-1.5 hover:text-ink">
                   <CompanyMark name={data.parent.name} id={data.parent.id} logoUrl={data.parent.logoUrl} size="xs" />
                   {data.parent.name}
                 </Link>
@@ -230,7 +195,7 @@ export function CompanyPage() {
         }
       >
         <div className="flex flex-col gap-6">
-          <DuplicateBanner type="company" id={company.id} onMerged={survivorId => navigate(`/companies/${survivorId}`, { replace: true })} />
+          <DuplicateBanner type="company" id={company.id} onMerged={survivorId => navigate({ to: '/companies/$id', params: { id: survivorId }, replace: true })} />
 
           {active === 'overview' && <CompanyOverview data={data} />}
           {active === 'contacts' && <CompanyContactsPanel companyId={company.id} companyName={company.name} />}
@@ -256,7 +221,7 @@ export function CompanyPage() {
           open
           onOpenChange={setDeleting}
           companies={[company]}
-          onDone={() => navigate('/companies')}
+          onDone={() => navigate({ to: '/companies' })}
         />
       )}
       <DuplicatesDialog open={dupesOpen} onOpenChange={setDupesOpen} type="company" />

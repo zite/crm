@@ -1,18 +1,15 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-  deleteSequence as deleteSequenceApi,
-  deleteTemplate as deleteTemplateApi,
-  enrollInSequence as enrollInSequenceApi,
-  getSequence,
-  listEnrollments,
-  listSequences,
-  listTemplates,
-  saveSequence as saveSequenceApi,
-  saveTemplate as saveTemplateApi,
-  updateEnrollments as updateEnrollmentsApi,
-  type ListEnrollmentsInputType,
-} from 'zitejs/api';
+import { deleteSequence as deleteSequenceApi } from '../../functions/deleteSequence.functions';
+import { deleteTemplate as deleteTemplateApi } from '../../functions/deleteTemplate.functions';
+import { enrollInSequence as enrollInSequenceApi } from '../../functions/enrollInSequence.functions';
+import { getSequence } from '../../functions/getSequence.functions';
+import { listEnrollments, type ListEnrollmentsInputType } from '../../functions/listEnrollments.functions';
+import { listSequences } from '../../functions/listSequences.functions';
+import { listTemplates } from '../../functions/listTemplates.functions';
+import { saveSequence as saveSequenceApi } from '../../functions/saveSequence.functions';
+import { saveTemplate as saveTemplateApi } from '../../functions/saveTemplate.functions';
+import { updateEnrollments as updateEnrollmentsApi } from '../../functions/updateEnrollments.functions';
 import { errorMessage } from '../../lib/errors';
 import { invalidate } from '../../lib/queries';
 
@@ -33,25 +30,32 @@ export function invalidateOutreach(qc: QueryClient) {
   invalidate(qc, 'outreach', 'tasks', 'timeline', 'home', 'contacts');
 }
 
+export const templatesQuery = (includeArchived = false) =>
+  queryOptions({ queryKey: outreachKeys.templates(includeArchived), queryFn: () => listTemplates({ data: { includeArchived } }), staleTime: 30_000 });
+
 export function useTemplates(includeArchived = false) {
-  return useQuery({ queryKey: outreachKeys.templates(includeArchived), queryFn: () => listTemplates({ includeArchived }), staleTime: 30_000 });
+  return useQuery(templatesQuery(includeArchived));
 }
+
+export const sequencesQuery = () => queryOptions({ queryKey: outreachKeys.sequences(), queryFn: () => listSequences({ data: { includeArchived: true } }) });
 
 export function useSequences() {
-  return useQuery({ queryKey: outreachKeys.sequences(), queryFn: () => listSequences({ includeArchived: true }) });
+  return useQuery(sequencesQuery());
 }
 
-export function useSequence(id: string | null | undefined) {
-  return useQuery({
-    queryKey: outreachKeys.sequence(id ?? ''),
-    queryFn: () => getSequence({ id: id as string }),
-    enabled: Boolean(id),
+export const sequenceQuery = (id: string) =>
+  queryOptions({
+    queryKey: outreachKeys.sequence(id),
+    queryFn: () => getSequence({ data: { id } }),
     retry: (count, error) => count < 2 && !/not exist|NOT_FOUND/i.test(String((error as Error)?.message)),
   });
+
+export function useSequence(id: string | null | undefined) {
+  return useQuery({ ...sequenceQuery(id ?? ''), enabled: Boolean(id) });
 }
 
 export function useEnrollments(input: ListEnrollmentsInputType, enabled = true) {
-  return useQuery({ queryKey: outreachKeys.enrollments(input), queryFn: () => listEnrollments(input), enabled });
+  return useQuery({ queryKey: outreachKeys.enrollments(input), queryFn: () => listEnrollments({ data: input ?? {} }), enabled });
 }
 
 export function useTemplateActions() {
@@ -59,13 +63,13 @@ export function useTemplateActions() {
   const after = () => invalidateOutreach(qc);
 
   const save = useMutation({
-    mutationFn: (vars: Parameters<typeof saveTemplateApi>[0]) => saveTemplateApi(vars),
+    mutationFn: (vars: NonNullable<Parameters<typeof saveTemplateApi>[0]>['data']) => saveTemplateApi({ data: vars ?? {} }),
     onError: error => toast.error(errorMessage(error, 'Couldn’t save that template')),
     onSettled: after,
   });
 
   const remove = useMutation({
-    mutationFn: (ids: string[]) => deleteTemplateApi({ ids }),
+    mutationFn: (ids: string[]) => deleteTemplateApi({ data: { ids } }),
     onSuccess: result => toast.success(result.deleted === 1 ? 'Template deleted' : `${result.deleted} templates deleted`),
     onError: error => toast.error(errorMessage(error, 'Couldn’t delete that template')),
     onSettled: after,
@@ -79,25 +83,25 @@ export function useSequenceActions() {
   const after = () => invalidateOutreach(qc);
 
   const save = useMutation({
-    mutationFn: (vars: Parameters<typeof saveSequenceApi>[0]) => saveSequenceApi(vars),
+    mutationFn: (vars: NonNullable<Parameters<typeof saveSequenceApi>[0]>['data']) => saveSequenceApi({ data: vars ?? {} }),
     onError: error => toast.error(errorMessage(error, 'Couldn’t save that sequence')),
     onSettled: after,
   });
 
   const remove = useMutation({
-    mutationFn: (ids: string[]) => deleteSequenceApi({ ids }),
+    mutationFn: (ids: string[]) => deleteSequenceApi({ data: { ids } }),
     onError: error => toast.error(errorMessage(error, 'Couldn’t delete that sequence')),
     onSettled: after,
   });
 
   const enroll = useMutation({
-    mutationFn: (vars: Parameters<typeof enrollInSequenceApi>[0]) => enrollInSequenceApi(vars),
+    mutationFn: (vars: NonNullable<Parameters<typeof enrollInSequenceApi>[0]>['data']) => enrollInSequenceApi({ data: vars ?? {} }),
     onError: error => toast.error(errorMessage(error, 'Couldn’t enroll those contacts')),
     onSettled: after,
   });
 
   const updateEnrollments = useMutation({
-    mutationFn: (vars: { ids: string[]; action: 'pause' | 'resume' | 'stop' }) => updateEnrollmentsApi(vars),
+    mutationFn: (vars: { ids: string[]; action: 'pause' | 'resume' | 'stop' }) => updateEnrollmentsApi({ data: vars ?? {} }),
     onError: error => toast.error(errorMessage(error, 'Couldn’t change those enrollments')),
     onSettled: after,
   });

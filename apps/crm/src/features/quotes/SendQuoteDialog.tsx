@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { sendQuote, type GetQuoteOutputType } from 'zitejs/api';
+import { sendQuote } from '../../functions/sendQuote.functions';
+import { type GetQuoteOutputType } from '../../functions/getQuote.functions';
 import { FormDialog } from '../../ui/Dialog';
 import { Field, Input, Textarea } from '../../ui/Form';
 import { errorMessage } from '../../lib/errors';
@@ -63,7 +64,7 @@ export function SendQuoteDialog({
       return;
     }
     try {
-      const result = await sendQuote({ id: quote.id, to: to.trim(), subject: subject.trim(), message: message.trim() });
+      const result = await sendQuote({ data: { id: quote.id, to: to.trim(), subject: subject.trim(), message: message.trim() } });
       invalidateQuotes(qc, { quoteId: quote.id, dealId: quote.dealId });
       onOpenChange(false);
       onSent?.();

@@ -1,5 +1,5 @@
 import { ArrowSquareOut, X } from '@phosphor-icons/react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { Button } from '../../ui/Button';
 import { Sheet, SheetBody, SheetHeader } from '../../ui/Sheet';
 import { Skeleton } from '../../ui/Layout';
@@ -30,7 +30,7 @@ export function DealSheet() {
               leading={<ArrowSquareOut size={15} />}
               onClick={() => {
                 openPeek(null);
-                navigate(`/deals/${data.deal.id}`);
+                navigate({ to: '/deals/$id', params: { id: data.deal.id } });
               }}
             >
               Open

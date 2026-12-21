@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { cn } from './cn';
 import { Count } from './Chip';
@@ -17,14 +17,14 @@ export function Tabs({ items, value, onChange, end, className }: { items: TabIte
     <div className={cn('flex items-end gap-5 overflow-x-auto no-scrollbar', className)}>
       {items.map(item =>
         item.to ? (
-          <NavLink key={item.value} to={item.to} end={item.end} className={({ isActive }) => cn(base, isActive ? active : inactive)}>
+          <Link key={item.value} to={item.to as never} activeOptions={{ exact: item.end ?? false }} className={base} activeProps={{ className: active }} inactiveProps={{ className: inactive }}>
             {({ isActive }) => (
               <>
                 {item.label}
                 {item.count != null && <Count tone={isActive ? 'accent' : 'neutral'}>{item.count}</Count>}
               </>
             )}
-          </NavLink>
+          </Link>
         ) : (
           <button key={item.value} type="button" onClick={() => onChange?.(item.value)} className={cn(base, value === item.value ? active : inactive)}>
             {item.label}

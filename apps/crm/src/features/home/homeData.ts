@@ -1,5 +1,5 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
-import { getHome, type GetHomeOutputType } from 'zitejs/api';
+import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
+import { getHome, type GetHomeOutputType } from '../../functions/getHome.functions';
 import { todayString } from '../../lib/format';
 
 /**
@@ -9,9 +9,10 @@ import { todayString } from '../../lib/format';
 export type HomeData = GetHomeOutputType;
 export type HomeDeal = HomeData['attention']['stalled'][number];
 
-export function useHome(options?: Partial<UseQueryOptions<HomeData>>) {
-  const today = todayString();
-  return useQuery({ queryKey: ['home', today], queryFn: () => getHome({ today }), ...options });
+export const homeQuery = (today = todayString()) => queryOptions({ queryKey: ['home', today], queryFn: () => getHome({ data: { today } }) });
+
+export function useHome() {
+  return useSuspenseQuery(homeQuery());
 }
 
 export function greeting(now = new Date()) {

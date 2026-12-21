@@ -1,6 +1,6 @@
 import { ArrowRight, Buildings, ChatCircleDots, MagnifyingGlass, Plus, Trophy, User } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { Dialog, DialogContent } from '../ui/Dialog';
 import { Kbd } from '../ui/Kbd';
 import { cn } from '../ui/cn';
@@ -33,7 +33,7 @@ export function CommandPalette() {
   }, [paletteOpen]);
 
   const items = useMemo<Item[]>(() => {
-    const go = (to: string, label: string, group = 'Go to') => ({ id: `go:${to}`, label, group, icon: <ArrowRight size={15} />, run: () => navigate(to) });
+    const go = (to: string, label: string, group = 'Go to') => ({ id: `go:${to}`, label, group, icon: <ArrowRight size={15} />, run: () => navigate({ href: to }) });
     const records: Item[] = (data?.hits ?? []).map(hit => ({
       id: `${hit.kind}:${hit.id}`,
       label: hit.title,
@@ -49,7 +49,7 @@ export function CommandPalette() {
         ) : (
           <ChatCircleDots size={15} />
         ),
-      run: () => navigate(`/${hit.kind === 'company' ? 'companies' : `${hit.kind}s`}/${hit.id}`),
+      run: () => navigate({ href: `/${hit.kind === 'company' ? 'companies' : `${hit.kind}s`}/${hit.id}` }),
     }));
     const navigation = SECTIONS.map(s => go(s.to, s.label)).concat(go('/inbox', 'Inbox'), ws.can('settings.manage') ? [go('/settings/general', 'Settings')] : []);
     const creates: Item[] = [

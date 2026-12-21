@@ -1,8 +1,8 @@
 import { ArrowLeft, DotsThree, Eye, Lightning, Path, Pause, PencilSimple, Play, Trash, UserPlus } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { runSequences } from 'zitejs/api';
+import { runSequences } from '../../functions/runSequences.functions';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -34,7 +34,7 @@ type Tab = 'cadence' | 'people' | 'settings';
  * is something unsaved.
  */
 export function SequencePage() {
-  const { id = '' } = useParams();
+  const { id = '' } = useParams({ strict: false });
   const ws = useWorkspace();
   const navigate = useNavigate();
   const actions = useAppActions();
@@ -76,7 +76,7 @@ export function SequencePage() {
 
   if (isError || !data) {
     return (
-      <EmptyState icon={<Path size={22} weight="duotone" />} title="That sequence isn’t here" actions={<Button variant="primary" onClick={() => navigate('/outreach/sequences')}>Back to sequences</Button>}>
+      <EmptyState icon={<Path size={22} weight="duotone" />} title="That sequence isn’t here" actions={<Button variant="primary" onClick={() => navigate({ to: '/outreach/sequences' })}>Back to sequences</Button>}>
         It may have been deleted, or the link is out of date.
       </EmptyState>
     );
@@ -109,7 +109,7 @@ export function SequencePage() {
   const runNow = async () => {
     setRunning(true);
     try {
-      const result = await runSequences({});
+      const result = await runSequences({ data: {} });
       toast.success(
         result.considered === 0
           ? 'Nothing was due — the next step runs at its scheduled time'
@@ -220,7 +220,7 @@ export function SequencePage() {
                         destructive: true,
                       });
                       if (!ok) return;
-                      remove.mutate([sequence.id], { onSuccess: () => navigate('/outreach/sequences') });
+                      remove.mutate([sequence.id], { onSuccess: () => navigate({ to: '/outreach/sequences' }) });
                     }}
                   >
                     Delete sequence

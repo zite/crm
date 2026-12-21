@@ -23,60 +23,47 @@ and bootstrap adds a starter "Sales" pipeline and the standard pick lists.
 Sample organization (loaded by an Admin from the bottom of Settings → General, only while
 the workspace has no companies, contacts, deals or leads): **Ashgrove
 Software**, Portland, a B2B SaaS seller with 36 companies, about 60 contacts,
-about 70 deals across two pipelines, ~500 activities, tasks, 34 leads, products,
+about 70 deals across two pipelines, activities, tasks, 34 leads, products,
 quotas and an inbox. Everything is generated from a fixed seed and dated
 relative to today. The admin who loads it owns a real slice of the work. Seed
-code: `apps/crm/src/seed/*`, endpoint `seedWorkspace`; removal:
-`packages/shared/server/demo.ts`, endpoint `clearDemoData`.
+code: `apps/crm/src/seed/*`, server function `seedWorkspace`; removal:
+`packages/shared/server/demo.ts`, server function `clearDemoData`.
+
+Three automations run on a schedule (timezone America/Los_Angeles):
+`automations/run-sequences` every 30 minutes, `automations/send-digest` daily at
+06:30 (only when the digest is on in Settings → General), and
+`automations/sweep-stalled-deals` daily at 07:00 (fires `deal.stalled`).
 
 ---
 
-## 2. What runs where, and the local harness
+## 2. What runs where, and how to test
 
-- Frontend: Vite on your machine. Endpoints (`src/api/*.ts`): Zite's cloud in
-  production, **so an endpoint edit does nothing until the workspace is committed and built**.
-- **Locally you run everything on the review harness**: the real endpoints
-  executed in Vite middleware against an in-memory Postgres (PGlite) that
-  mimics Zite's quirks. Config: `apps/<app>/vite.review.config.ts` (gitignored,
-  already written). Harness files: `$H` =
-  `/private/tmp/claude-501/-Users-dominicwhyte-dev-zite-solutions/7c1e83d7-4692-4526-8b2a-75a4e4c443ef/scratchpad/harness`.
-
-Start your own server on **your assigned port** (never another agent's):
+- Each app is a TanStack Start app on React 19. Pages are file routes in
+  `apps/<app>/src/routes/` (`__root.tsx` is the document shell, `_app.tsx` the
+  layout, `ssr: 'data-only'` in both apps): loaders run on the server, pages
+  render in the browser.
+- Server functions (`apps/<app>/src/functions/*.functions.ts`, built with
+  `signedInFn` / `publicFn` from `zitejs/start`) and automations
+  (`automations/<name>/src/index.ts`) run on Zite's runtime against the
+  workspace database, **so a server change does nothing until the workspace is
+  committed and published.**
+- There is no local runtime or database. Locally:
 
 ```bash
-cd apps/crm                       # or apps/crm-pages
-REVIEW_PORT=<your port> npx vite --config vite.review.config.ts > $H/<you>-vite.log 2>&1   # run_in_background: true
-# then load the sample (staff app only; the public app reads the same in-memory DB per server)
-curl -s -X POST http://127.0.0.1:<port>/api/bootstrap -H 'content-type: application/json' -d '{"inputs":{}}' > /dev/null
-curl -s -X POST http://127.0.0.1:<port>/api/seedWorkspace -H 'content-type: application/json' -d '{"inputs":{}}'
+npm install
+npm run check   # zitejs check: route tree, type-check, loader rules for every app and automation
+npm run build   # vite build of every app and automation
 ```
 
-One call loads it all locally. On a slow server it returns `done: false` with a
-`seededAt` and a `phase`; carry on with `{"inputs":{"resume":{"seededAt":…,"phase":…}}}`
-until `done`. A second call without `resume` is refused once the sample is loaded.
-
-The DB is in memory: restarting the server resets it, so reseed. The signed-in
-user is the `review_user` cookie (default `dominic@fillout.com`, an Admin). Test
-as someone else by setting that cookie: `maya.brooks@ashgrove.example`
-(Manager), `daniel.okafor@ashgrove.example` (Rep), `grace.chen@ashgrove.example`
-(Viewer), or `anon` (signed out, the public app's normal state).
-
-Call endpoints directly:
-`curl -s -X POST http://127.0.0.1:<port>/api/<name> -H 'content-type: application/json' -d '{"inputs":{...}}'`
-
-Drive the UI with trusted input over CDP: `node $H/cdp.mjs steps.json --port <your port + 1000>`
-(steps: go/wait/waitFor/waitText/click/clickText/type/key/eval/shot/viewport/dark/cookie;
-see the header of `cdp.mjs`). `shot` takes a **path**: `"shots/<you>-home.png"`.
-**Look at your screenshots.** Traps, all real: `Page.navigate` to the same
-`#/route` is a no-op (use `eval: location.reload()`); a headless click doesn't
-focus buttons; React inputs need trusted typing; read the DOM a tick after a
-click; text is often uppercased by CSS, so `waitText` on a lowercase label fails.
-
-After adding, renaming or deleting an endpoint file, run `npx zitejs generate`
-**from the repo root**. Type-check with
-`npx tsc --noEmit -p apps/crm/tsconfig.app.json` (and the same for
-`apps/crm-pages`). The full `yarn check` runs in CI, and takes a while locally, at
-integration.
+- Develop against a workspace of your own: install the solution (README,
+  "Install it in your own workspace"), load the sample from Settings → General,
+  then edit in a Zite sandbox over MCP or in the Zite editor and run
+  `check_app`, `commit` and `publish_app`. Check the workspace logs for server
+  errors.
+- **Test other roles with a second account.** The sample teammates are made up
+  and can't sign in. Invite another Zite account from Settings → Teammates, give
+  it the role you want to test (Manager, Rep or Viewer), and sign in as it in a
+  separate browser profile. CRM Pages is public: open it signed out.
 
 ---
 
@@ -113,16 +100,17 @@ integration.
 
 ## 4. Server rules
 
-- **Zite does not enforce `inputSchema`.** Re-parse inside `execute`:
-  `parseInput(schema, input)` from `../server/input` (both apps have one).
-  Throw `new ZiteError('A sentence a person can read.', 'BAD_REQUEST' |
+- **Declare the input with `.validator(schema)`** (zod, imported from
+  `zod/v3`); Zite checks it before the handler runs. The existing functions also
+  re-parse with `parseInput(schema, data)` from `../server/input` (both apps and
+  the automations have one). Throw `new ZiteError('A sentence a person can read.', 'BAD_REQUEST' |
   'NOT_FOUND' | 'FORBIDDEN' | 'CONFLICT')`.
 - **Identity comes from the session**: `const actor = await getActor(context)`
   then `assertCan(actor, '<capability>')`
   (`@project/shared/server/actor`, matrix in `@project/shared/roles`). Never
   trust an actor id from input. Viewers can read everything and write nothing.
-- **Public endpoints (`apps/crm-pages/src/api/*`) are unauthenticated and some
-  of them write.** Every one must: re-parse input strictly, find its record by
+- **Public server functions (`apps/crm-pages/src/functions/*`, `publicFn`) are
+  unauthenticated and some of them write.** Every one must: validate input strictly, find its record by
   an unguessable token (`randomToken` from `@project/shared/tokens`), return the
   same NOT_FOUND for "missing" and "not yours", never return staff-only fields
   (owner notes, internal amounts, other people's data), and rate-limit by
@@ -146,15 +134,18 @@ integration.
   - `server/leadRouting.ts`: `nextLeadOwner`.
   - `server/automations.ts`: `runTrigger(trigger, payload)` after your writes.
   - `server/sequences.ts`: `enrollContacts`, `exitEnrollments`, `runDueSteps`.
-- Scheduled endpoints: `schedule: { scheduleType: 'recurring', schedule: {
-  frequency: 'daily', interval: 1, times: ['06:00'] }, timezone:
-  'America/Los_Angeles' }`; `context.user` is **null** on scheduled runs.
-- **Do not import `zod` from `packages/shared`** (root zod is v4; apps use 3).
+- Scheduled work is an automation: `automations/<name>/src/index.ts` exports
+  `createAutomation({ description, on: { type: 'schedule', frequency: 'daily',
+  times: ['06:30'], timezone: 'America/Los_Angeles' }, run })`. There is no user
+  on a scheduled run, so an automation acts as the workspace.
 
 ## 5. Frontend rules
 
-- Data: `@tanstack/react-query`. Callers and types from `zitejs/api`. Keys: `qk`
-  in `src/lib/queries.ts`, each area owns a first segment; invalidate by prefix
+- Data: `@tanstack/react-query`. Each read is a `queryOptions` factory that calls
+  a server function imported from `src/functions/*.functions.ts`; a route's
+  `loader` prefetches the same keys its components use (`src/lib/recordLoaders.ts`,
+  `reportLoaders.ts`). Writes are in `src/lib/mutations.ts` and the features.
+  Keys: `qk` in `src/lib/queries.ts`, each area owns a first segment; invalidate by prefix
   (`invalidate(qc, 'deals', 'timeline')`). **Every input that changes the result
   belongs in the key.** Frequent actions (stage moves, toggles, assignment,
   drags) are optimistic with rollback + `toast.error(errorMessage(e, '…'))`.
@@ -165,8 +156,8 @@ integration.
   primitive that doesn't exist, build it inside your feature folder and say so in
   the pull request.
 - Copy the reference feature: **Deals** (`src/features/deals/*`,
-  `src/api/listDeals.ts`, `getDeal`, `createDeal`, `updateDeals`). Open
-  `/#/deals` and match its density, keyboard model, empty states and copy.
+  `src/functions/listDeals.functions.ts`, `getDeal`, `createDeal`, `updateDeals`,
+  `src/routes/_app/deals/`). Open `/deals` and match its density, keyboard model, empty states and copy.
 - Never a spinner for a page load, skeletons shaped like the content. Every
   list has a designed empty state *and* a filtered-empty state with "Clear
   filters". Every destructive action confirms (`useAppActions().confirm`).
@@ -182,8 +173,8 @@ integration.
 
 ## 6. Quality bar: check every item before you report done
 
-- [ ] Every button does something real, end to end, verified on the harness
-      (endpoint called, DB changed, UI updated, toast shown).
+- [ ] Every button does something real, end to end, verified in a workspace
+      (server function called, DB changed, UI updated, toast shown).
 - [ ] Loading skeleton, empty state, filtered-empty state, error state.
 - [ ] Keyboard: Tab order sane, Enter submits, Esc closes, focus returns to the
       trigger. Lists: J/K, X, Enter, Space, Esc via `useListNav`.
@@ -191,24 +182,25 @@ integration.
 - [ ] Long content: a 60-character name, a 5-line note, $1,234,567.89, zero
       items, 200 items.
 - [ ] Light, dark and 390px screenshots reviewed **by eye**.
-- [ ] Permissions: try a write as `grace.chen@ashgrove.example` (Viewer), the
-      server refuses with a readable message and the UI doesn't offer it.
+- [ ] Permissions: try a write signed in as a Viewer (a second account, see §2):
+      the server refuses with a readable message and the UI doesn't offer it.
 - [ ] No console errors. No `undefined`, `NaN` or `[object Object]` rendered.
-- [ ] `npx tsc --noEmit -p apps/<app>/tsconfig.app.json` is clean.
+- [ ] `npm run check` and `npm run build` pass.
 
 ## 7. Adding an area
 
-New endpoint files are fine; names must be unique and specific
-(`listCompanyContacts`, not `list`). Check `apps/<app>/src/api/` for collisions
-first, and run `npx zitejs generate` from the repo root afterwards.
+New server functions go in their own file, `src/functions/<name>.functions.ts`,
+exporting a function of the same name; names must be unique and specific
+(`listCompanyContacts`, not `list`). Check `apps/<app>/src/functions/` for
+collisions first.
 
 Extension points that do not require touching shared files:
 
 - `src/seed/<area>.ts`: export your `*_PHASES` and register them in
   `src/seed/index.ts`.
 - `src/shell/CreateDialogs.tsx` is a registry; add the kind and the file path.
-- Routes live in `src/App.tsx` and pages are lazy-loaded. Build pages so they
-  work when mounted at the routes DESIGN.md §3 lists.
+- Routes are files in `src/routes/_app/`. `src/routeTree.gen.ts` is generated
+  from them; never edit it by hand. Build pages so they work at the routes DESIGN.md §3 lists.
 
 If you need a change in shared code (a kit bug, a new shared helper, a new
 select option), say so in the pull request rather than working around it

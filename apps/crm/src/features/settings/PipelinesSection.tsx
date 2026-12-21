@@ -4,7 +4,11 @@ import { CaretDown, DotsSixVertical, Plus, Prohibit, Trophy } from '@phosphor-ic
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { deleteStage, getPipelineDetail, reorderStages, savePipeline, saveStage, type GetPipelineDetailOutputType } from 'zitejs/api';
+import { deleteStage } from '../../functions/deleteStage.functions';
+import { getPipelineDetail, type GetPipelineDetailOutputType } from '../../functions/getPipelineDetail.functions';
+import { reorderStages } from '../../functions/reorderStages.functions';
+import { savePipeline } from '../../functions/savePipeline.functions';
+import { saveStage } from '../../functions/saveStage.functions';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
 import { FormDialog } from '../../ui/Dialog';
@@ -49,7 +53,7 @@ export function PipelinesSection() {
   };
 
   const save = useMutation({
-    mutationFn: (input: Parameters<typeof savePipeline>[0]) => savePipeline(input),
+    mutationFn: (input: NonNullable<Parameters<typeof savePipeline>[0]>['data']) => savePipeline({ data: input ?? {} }),
     onSuccess: result => {
       afterWrite();
       toast.success(result.created ? 'Pipeline created, with its first stages' : 'Pipeline saved');
@@ -164,7 +168,7 @@ function PipelineCard({
 function StageEditor({ pipeline, onChanged }: { pipeline: Pipeline; onChanged: () => void }) {
   const query = useQuery({
     queryKey: ['pipelineDetail', pipeline.id],
-    queryFn: () => getPipelineDetail({ pipelineId: pipeline.id }),
+    queryFn: () => getPipelineDetail({ data: { pipelineId: pipeline.id } }),
   });
   const stages = useMemo(() => (query.data?.stages ?? []).filter(s => !s.archived), [query.data]);
 
@@ -181,7 +185,7 @@ function StageEditor({ pipeline, onChanged }: { pipeline: Pipeline; onChanged: (
   const closedIds = order.filter(id => byId.get(id) && byId.get(id)!.kind !== 'Open');
 
   const reorder = useMutation({
-    mutationFn: (stageIds: string[]) => reorderStages({ pipelineId: pipeline.id, stageIds }),
+    mutationFn: (stageIds: string[]) => reorderStages({ data: { pipelineId: pipeline.id, stageIds } }),
     onError: (error: unknown) => {
       setOrder(stages.map(s => s.id));
       toast.error(errorMessage(error, 'Couldn’t save that order'));
@@ -190,7 +194,7 @@ function StageEditor({ pipeline, onChanged }: { pipeline: Pipeline; onChanged: (
   });
 
   const save = useMutation({
-    mutationFn: (input: Parameters<typeof saveStage>[0]) => saveStage(input),
+    mutationFn: (input: NonNullable<Parameters<typeof saveStage>[0]>['data']) => saveStage({ data: input ?? {} }),
     onSuccess: result => {
       onChanged();
       toast.success(result.created ? 'Stage added' : 'Stage saved');
@@ -200,7 +204,7 @@ function StageEditor({ pipeline, onChanged }: { pipeline: Pipeline; onChanged: (
   });
 
   const remove = useMutation({
-    mutationFn: (input: { stageId: string; moveToStageId?: string }) => deleteStage(input),
+    mutationFn: (input: { stageId: string; moveToStageId?: string }) => deleteStage({ data: input ?? {} }),
     onSuccess: result => {
       onChanged();
       toast.success(result.moved ? `${result.stageName} deleted, ${plural(result.moved, 'deal')} moved` : 'Stage deleted');
@@ -366,7 +370,7 @@ function StageFace({
   );
 }
 
-function PipelineDialog({ pipeline, onClose, onSave, pending }: { pipeline: Pipeline | null; onClose: () => void; onSave: (input: Parameters<typeof savePipeline>[0]) => void; pending: boolean }) {
+function PipelineDialog({ pipeline, onClose, onSave, pending }: { pipeline: Pipeline | null; onClose: () => void; onSave: (input: NonNullable<Parameters<typeof savePipeline>[0]>['data']) => void; pending: boolean }) {
   const [name, setName] = useState(pipeline?.name ?? '');
   const [description, setDescription] = useState('');
   return (
@@ -394,7 +398,7 @@ function PipelineDialog({ pipeline, onClose, onSave, pending }: { pipeline: Pipe
   );
 }
 
-function StageDialog({ pipeline, stage, onClose, onSave, pending }: { pipeline: Pipeline; stage: StageDetail | null; onClose: () => void; onSave: (input: Parameters<typeof saveStage>[0]) => void; pending: boolean }) {
+function StageDialog({ pipeline, stage, onClose, onSave, pending }: { pipeline: Pipeline; stage: StageDetail | null; onClose: () => void; onSave: (input: NonNullable<Parameters<typeof saveStage>[0]>['data']) => void; pending: boolean }) {
   const [name, setName] = useState(stage?.name ?? '');
   const [kind, setKind] = useState<StageKind>((stage?.kind as StageKind) ?? 'Open');
   const [probability, setProbability] = useState(String(stage?.probability ?? 50));

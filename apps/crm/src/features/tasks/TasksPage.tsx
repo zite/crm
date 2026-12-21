@@ -1,9 +1,10 @@
 import { ArrowsClockwise, CalendarPlus, CheckCircle, DotsThree, DownloadSimple, ListChecks, Plus, Trash, WarningCircle } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { deleteTasks as deleteTasksApi, listTasks as listTasksApi, type ListTasksInputType } from 'zitejs/api';
+import { deleteTasks as deleteTasksApi } from '../../functions/deleteTasks.functions';
+import { listTasks as listTasksApi, type ListTasksInputType } from '../../functions/listTasks.functions';
 import { addDays, startOfWeek } from '@project/shared/dates';
 import type { TaskPriority, TaskType } from '@project/shared/constants';
 import { Avatar, Unassigned } from '../../ui/Avatar';
@@ -20,7 +21,7 @@ import { Ledger, type Column } from '../../records/Ledger';
 import { SaveViewDialog } from '../../records/SaveViewDialog';
 import { FilterChips, ListToolbar } from '../../records/Toolbar';
 import { useListNav } from '../../records/useListNav';
-import { useListState } from '../../records/useListState';
+import { useListState, type ListState } from '../../records/useListState';
 import { useAppActions } from '../../lib/app-actions';
 import { downloadCsv } from '../../lib/csv';
 import { errorMessage } from '../../lib/errors';
@@ -86,6 +87,45 @@ function bandDay(day: string, today: string) {
   return fullDate(day);
 }
 
+export const TASKS_LIST: ListState<TaskFilters, TaskSort['key']> = {
+  layout: 'list',
+  sort: { key: 'dueDate', dir: 'asc' },
+  groupBy: null,
+  columns: null,
+  filters: {},
+  search: '',
+};
+
+export const tabOf = (value: string | undefined) => (TABS.find(t => t.value === (value ?? null))?.value ?? 'today') as Tab;
+
+/** What the ledger asks the server for; the route's loader asks the same. */
+export function tasksListInput(state: ListState<TaskFilters, TaskSort['key']>, tab: Tab, meId: string, today: string) {
+  const f = state.filters;
+  const dueIsFree = tab === 'team' || tab === 'done';
+  const base: NonNullable<ListTasksInputType['filters']> = { status: tab === 'done' ? 'Done' : 'Open' };
+  const ownerIds = f.ownerIds?.length ? f.ownerIds : tab === 'team' ? undefined : [meId];
+  if (ownerIds) base.ownerIds = ownerIds;
+  if (f.types?.length) base.types = f.types as TaskType[];
+  if (f.priorities?.length) base.priorities = f.priorities as TaskPriority[];
+  if (state.search.trim()) base.search = state.search.trim();
+  const due = dueIsFree ? f.due ?? 'any' : 'any';
+  if (due !== 'any') {
+    if (due === 'overdue') base.overdue = true;
+    else if (due === 'today') Object.assign(base, { dueFrom: today, dueTo: today });
+    else if (due === 'next7') Object.assign(base, { dueFrom: today, dueTo: addDays(today, 7) });
+    else if (due === 'next30') Object.assign(base, { dueFrom: today, dueTo: addDays(today, 30) });
+    else if (due === 'none') base.noDueDate = true;
+  } else if (tab === 'today') Object.assign(base, { dueFrom: today, dueTo: today });
+  else if (tab === 'upcoming') base.dueFrom = addDays(today, 1);
+  else if (tab === 'overdue') base.overdue = true;
+  else if (tab === 'unscheduled') base.noDueDate = true;
+  // On Done, "due date" means "completed": the endpoint can't order by completedAt, so
+  // the rows come back newest-due-first and get re-ordered on the page. Every other sort key
+  // still works, so the menu is never a dead control.
+  const sortsByCompleted = tab === 'done' && state.sort.key === 'dueDate';
+  return { filters: base, sort: sortsByCompleted ? ({ key: 'dueDate', dir: 'desc' } as const) : state.sort, limit: 500, today };
+}
+
 /** Your work queue: one ledger, six ways in. */
 export function TasksPage() {
   const ws = useWorkspace();
@@ -93,53 +133,24 @@ export function TasksPage() {
   const navigate = useNavigate();
   const actions = useAppActions();
   const taskActions = useTaskActions();
-  const [params, setParams] = useSearchParams();
+  const params = useSearch({ from: '/_app/tasks/' });
+  const searchNavigate = useNavigate({ from: '/tasks/' });
+  const setParams = (search: typeof params, opts?: { replace?: boolean }) => searchNavigate({ search, replace: opts?.replace });
   const [saveOpen, setSaveOpen] = useState(false);
   const today = todayString();
   useDocumentTitle('Tasks', ws.settings.organizationName);
 
-  const tab = (TABS.find(t => t.value === params.get('tab'))?.value ?? 'today') as Tab;
+  const tab = tabOf(params.tab);
   const setTab = (value: string) => setParams(value === 'today' ? {} : { tab: value }, { replace: true });
-  const viewId = params.get('view');
+  const viewId = (params.view ?? null);
   const savedView = viewId ? ws.views.find(v => v.id === viewId) ?? null : null;
 
-  const list = useListState<TaskFilters, TaskSort['key']>('tasks', {
-    layout: 'list',
-    sort: { key: 'dueDate', dir: 'asc' },
-    groupBy: null,
-    columns: null,
-    filters: {},
-    search: '',
-  });
+  const list = useListState('tasks', TASKS_LIST);
   const f = list.state.filters;
   const dueIsFree = tab === 'team' || tab === 'done';
 
-  const serverFilters = useMemo<NonNullable<ListTasksInputType['filters']>>(() => {
-    const base: NonNullable<ListTasksInputType['filters']> = { status: tab === 'done' ? 'Done' : 'Open' };
-    const ownerIds = f.ownerIds?.length ? f.ownerIds : tab === 'team' ? undefined : [ws.me.id];
-    if (ownerIds) base.ownerIds = ownerIds;
-    if (f.types?.length) base.types = f.types as TaskType[];
-    if (f.priorities?.length) base.priorities = f.priorities as TaskPriority[];
-    if (list.state.search.trim()) base.search = list.state.search.trim();
-    const due = dueIsFree ? f.due ?? 'any' : 'any';
-    if (due !== 'any') {
-      if (due === 'overdue') base.overdue = true;
-      else if (due === 'today') Object.assign(base, { dueFrom: today, dueTo: today });
-      else if (due === 'next7') Object.assign(base, { dueFrom: today, dueTo: addDays(today, 7) });
-      else if (due === 'next30') Object.assign(base, { dueFrom: today, dueTo: addDays(today, 30) });
-      else if (due === 'none') base.noDueDate = true;
-    } else if (tab === 'today') Object.assign(base, { dueFrom: today, dueTo: today });
-    else if (tab === 'upcoming') base.dueFrom = addDays(today, 1);
-    else if (tab === 'overdue') base.overdue = true;
-    else if (tab === 'unscheduled') base.noDueDate = true;
-    return base;
-  }, [tab, f, list.state.search, ws.me.id, today, dueIsFree]);
-
-  // On Done, "due date" means "completed": the endpoint can't order by completedAt, so
-  // the rows come back newest-due-first and get re-ordered below. Every other sort key
-  // still works, so the menu is never a dead control.
   const sortsByCompleted = tab === 'done' && list.state.sort.key === 'dueDate';
-  const query = useTasks({ filters: serverFilters, sort: sortsByCompleted ? { key: 'dueDate', dir: 'desc' } : list.state.sort, limit: 500, today });
+  const query = useTasks(tasksListInput(list.state, tab, ws.me.id, today));
   const counts = query.data?.counts;
 
   // Only "related to" is filtered here: listTasks matches a specific record, not a kind.
@@ -157,7 +168,7 @@ export function TasksPage() {
     getId: t => t.id,
     onOpen: task => {
       const related = relatedOf(task);
-      if (related) navigate(pathFor(related));
+      if (related) navigate({ href: pathFor(related) });
     },
     onPeek: task => {
       const related = relatedOf(task);
@@ -189,7 +200,7 @@ export function TasksPage() {
     });
     if (!ok) return;
     try {
-      const overdue = await listTasksApi({ filters: { ownerIds: f.ownerIds?.length ? f.ownerIds : [ws.me.id], status: 'Open', overdue: true }, limit: 500, today });
+      const overdue = await listTasksApi({ data: { filters: { ownerIds: f.ownerIds?.length ? f.ownerIds : [ws.me.id], status: 'Open', overdue: true }, limit: 500, today } });
       const ids = overdue.tasks.map(t => t.id);
       if (!ids.length) {
         toast.message('Nothing was overdue');
@@ -211,7 +222,7 @@ export function TasksPage() {
     });
     if (!ok) return;
     try {
-      const result = await deleteTasksApi({ ids });
+      const result = await deleteTasksApi({ data: { ids } });
       toast.success(result.deleted === 1 ? 'Task deleted' : `${result.deleted} tasks deleted`);
       nav.clearSelection();
       invalidate(qc, 'tasks', 'home', 'deals', 'deal', 'timeline');
@@ -519,7 +530,7 @@ export function TasksPage() {
             // sheet, which the shell mounts once every record kind has one.
             onRowClick={task => {
               const related = relatedOf(task);
-              if (related) navigate(pathFor(related));
+              if (related) navigate({ href: pathFor(related) });
             }}
             focusId={nav.focusId}
             selected={nav.selected}

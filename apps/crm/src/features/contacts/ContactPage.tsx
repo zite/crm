@@ -1,6 +1,6 @@
 import { Archive, ArrowLeft, CaretRight, CheckSquare, CopySimple, DotsThree, EnvelopeSimple, PencilSimple, Trash, User } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -31,12 +31,12 @@ const TABS = ['overview', 'activity', 'deals', 'files'] as const;
 
 /** One contact, full page: header, tabs, and the properties rail. */
 export function ContactPage() {
-  const { id = '', tab } = useParams();
+  const { id = '', tab } = useParams({ strict: false });
   const ws = useWorkspace();
   const navigate = useNavigate();
   const appActions = useAppActions();
   const actions = useContactActions();
-  const { data, isPending, isError } = useContact(id);
+  const { data, isError } = useContact(id);
   const timeline = useTimeline('contact', id);
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
@@ -50,45 +50,10 @@ export function ContactPage() {
     setRenaming(false);
   }, [id]);
 
-  // Shaped like the page it becomes — avatar, name, tabs, three figures and the
-  // 320px rail — so nothing jumps sideways when the contact arrives.
-  if (isPending) {
-    return (
-      <div className="flex min-h-full flex-col">
-        <header className="bg-paper px-5 pt-6 sm:px-8">
-          <Skeleton className="mb-1.5 h-5 w-40" />
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-14 w-14 rounded-full" />
-            <Skeleton className="h-9 w-[280px]" />
-          </div>
-          <Skeleton className="mt-1.5 h-5 w-72" />
-          <div className="mt-5 flex gap-6 border-b border-line pb-3">
-            {[64, 66, 60, 46].map(w => (
-              <Skeleton key={w} className="h-4" style={{ width: w }} />
-            ))}
-          </div>
-        </header>
-        <div className="flex flex-col gap-6 px-5 py-6 sm:px-8 lg:flex-row lg:items-start">
-          <div className="flex min-w-0 flex-1 flex-col gap-6">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Skeleton className="h-[86px] rounded-lg" />
-              <Skeleton className="h-[86px] rounded-lg" />
-              <Skeleton className="h-[86px] rounded-lg" />
-            </div>
-            <Skeleton className="h-6 w-28" />
-            <Skeleton className="h-16 rounded-lg" />
-            <Skeleton className="h-6 w-28" />
-            <Skeleton className="h-24 rounded-lg" />
-          </div>
-          <Skeleton className="h-[420px] w-full shrink-0 rounded-lg lg:w-[320px]" />
-        </div>
-      </div>
-    );
-  }
-
+  // The route's loader fetched it, so it is here or it failed.
   if (isError || !data) {
     return (
-      <EmptyState icon={<User size={22} weight="duotone" />} title="That contact isn’t here" actions={<Button variant="primary" onClick={() => navigate('/contacts')}>Back to contacts</Button>}>
+      <EmptyState icon={<User size={22} weight="duotone" />} title="That contact isn’t here" actions={<Button variant="primary" onClick={() => navigate({ to: '/contacts' })}>Back to contacts</Button>}>
         They may have been deleted or merged into another record, or the link is out of date.
       </EmptyState>
     );
@@ -111,7 +76,7 @@ export function ContactPage() {
       destructive: true,
     });
     if (!ok) return;
-    actions.remove.mutate([contact.id], { onSuccess: () => navigate('/contacts') });
+    actions.remove.mutate([contact.id], { onSuccess: () => navigate({ to: '/contacts' }) });
   };
 
   return (
@@ -125,7 +90,7 @@ export function ContactPage() {
             {contact.companyId && (
               <>
                 <CaretRight size={11} className="text-ink-3" />
-                <Link to={`/companies/${contact.companyId}`} className="inline-flex items-center gap-1.5 hover:text-ink">
+                <Link to="/companies/$id" params={{ id: contact.companyId }} className="inline-flex items-center gap-1.5 hover:text-ink">
                   <CompanyMark name={contact.companyName ?? ''} id={contact.companyId} size="xs" />
                   {contact.companyName}
                 </Link>
@@ -175,7 +140,7 @@ export function ContactPage() {
             {contact.companyId && (
               <span className="min-w-0">
                 <span className="text-ink-3">at </span>
-                <Link to={`/companies/${contact.companyId}`} className="text-accent hover:underline">
+                <Link to="/companies/$id" params={{ id: contact.companyId }} className="text-accent hover:underline">
                   {contact.companyName}
                 </Link>
               </span>
@@ -260,7 +225,7 @@ export function ContactPage() {
         }
       >
         <div className="flex flex-col gap-6">
-          <DuplicateBanner type="contact" id={contact.id} onMerged={survivorId => navigate(`/contacts/${survivorId}`, { replace: true })} />
+          <DuplicateBanner type="contact" id={contact.id} onMerged={survivorId => navigate({ to: '/contacts/$id', params: { id: survivorId }, replace: true })} />
 
           {active === 'overview' && <ContactOverview data={data} />}
           {active === 'activity' && (

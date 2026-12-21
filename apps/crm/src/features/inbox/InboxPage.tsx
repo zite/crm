@@ -1,9 +1,9 @@
 import { ArrowLeft, ArrowSquareOut, Checks, Envelope, EnvelopeOpen, Tray, WarningCircle } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { markNotifications } from 'zitejs/api';
+import { markNotifications } from '../../functions/markNotifications.functions';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -52,7 +52,7 @@ export function InboxPage() {
       qc.setQueryData(key, { ...data, notifications: next, unread: next.filter(n => !n.readAt).length });
     });
     try {
-      await markNotifications({ ids, read });
+      await markNotifications({ data: { ids, read } });
       void invalidateWorkspace(qc);
     } catch (e) {
       snapshots.forEach(([key, data]) => qc.setQueryData(key, data));
@@ -93,7 +93,7 @@ export function InboxPage() {
     up: () => (notifications.length ? move(-1) : false),
     enter: () => {
       if (!selected?.link) return false;
-      navigate(selected.link);
+      navigate({ href: selected.link });
     },
     esc: () => {
       if (!selectedId) return false;
@@ -104,7 +104,7 @@ export function InboxPage() {
   const markAll = async () => {
     setMarking(true);
     try {
-      const result = await markNotifications({ all: true, read: true });
+      const result = await markNotifications({ data: { all: true, read: true } });
       invalidate(qc, 'notifications');
       void invalidateWorkspace(qc);
       toast.success(result.updated === 1 ? '1 notification marked read' : `${result.updated} notifications marked read`);
@@ -201,7 +201,7 @@ export function InboxPage() {
               notification={selected}
               onBack={() => setSelectedId(null)}
               onToggleRead={() => void markRead([selected.id], !selected.readAt)}
-              onOpenRecord={() => selected.link && navigate(selected.link)}
+              onOpenRecord={() => selected.link && navigate({ href: selected.link })}
             />
           ) : (
             <EmptyState icon={<Envelope size={22} weight="duotone" />} title="Nothing selected" className="h-full">

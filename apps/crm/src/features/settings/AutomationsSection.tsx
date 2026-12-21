@@ -1,9 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { automationRunsQuery, automationsQuery } from './queries';
 import { CheckCircle, Lightning, Plus, Prohibit, WarningCircle } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Link } from 'react-router-dom';
-import { deleteAutomation, listAutomationRuns, listAutomations, runAutomationNow, saveAutomation, type ListAutomationsOutputType } from 'zitejs/api';
+import { Link } from '@tanstack/react-router';
+import { deleteAutomation } from '../../functions/deleteAutomation.functions';
+import { type ListAutomationsOutputType } from '../../functions/listAutomations.functions';
+import { runAutomationNow } from '../../functions/runAutomationNow.functions';
+import { saveAutomation } from '../../functions/saveAutomation.functions';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
 import { Switch } from '../../ui/Form';
@@ -35,8 +39,8 @@ export function AutomationsSection() {
   const { confirm } = useAppActions();
   const [dialog, setDialog] = useState<{ rule: AutomationRow | null } | null>(null);
 
-  const query = useQuery({ queryKey: ['automations'], queryFn: () => listAutomations({}) });
-  const runs = useQuery({ queryKey: ['automationRuns', 'all'], queryFn: () => listAutomationRuns({ limit: 20 }) });
+  const query = useQuery(automationsQuery());
+  const runs = useQuery(automationRunsQuery());
 
   const names: Names = useMemo(
     () => ({
@@ -56,7 +60,7 @@ export function AutomationsSection() {
   };
 
   const save = useMutation({
-    mutationFn: (input: Parameters<typeof saveAutomation>[0]) => saveAutomation(input),
+    mutationFn: (input: NonNullable<Parameters<typeof saveAutomation>[0]>['data']) => saveAutomation({ data: input ?? {} }),
     onSuccess: result => {
       refresh();
       toast.success(result.created ? 'Automation created' : 'Automation saved');
@@ -67,15 +71,15 @@ export function AutomationsSection() {
 
   const toggle = useMutation({
     mutationFn: (rule: AutomationRow) =>
-      saveAutomation({
+      saveAutomation({ data: {
         automationId: rule.id,
         name: rule.name,
         description: rule.description ?? undefined,
         trigger: rule.trigger,
-        conditions: rule.conditions as Parameters<typeof saveAutomation>[0]['conditions'],
-        actions: rule.actions as Parameters<typeof saveAutomation>[0]['actions'],
+        conditions: rule.conditions as NonNullable<Parameters<typeof saveAutomation>[0]>['data']['conditions'],
+        actions: rule.actions as NonNullable<Parameters<typeof saveAutomation>[0]>['data']['actions'],
         active: !rule.active,
-      }),
+      } }),
     onMutate: async rule => {
       await qc.cancelQueries({ queryKey: ['automations'] });
       const previous = qc.getQueryData<ListAutomationsOutputType>(['automations']);
@@ -90,7 +94,7 @@ export function AutomationsSection() {
   });
 
   const remove = useMutation({
-    mutationFn: (automationId: string) => deleteAutomation({ automationId }),
+    mutationFn: (automationId: string) => deleteAutomation({ data: { automationId } }),
     onSuccess: result => {
       refresh();
       toast.success(`“${result.name}” deleted`);
@@ -99,7 +103,7 @@ export function AutomationsSection() {
   });
 
   const runNow = useMutation({
-    mutationFn: (automationId: string) => runAutomationNow({ automationId }),
+    mutationFn: (automationId: string) => runAutomationNow({ data: { automationId } }),
     onSuccess: result => {
       refresh();
       if (result.status === 'Succeeded') toast.success(result.detail);
@@ -197,7 +201,7 @@ export function AutomationsSection() {
                     </div>
                     <p className="mt-0.5 text-meta text-ink-2 text-pretty">{run.detail}</p>
                     {path && run.recordName && (
-                      <Link to={path} className="mt-0.5 inline-block text-meta text-accent hover:underline">
+                      <Link to={path as never} className="mt-0.5 inline-block text-meta text-accent hover:underline">
                         {run.recordName}
                       </Link>
                     )}

@@ -35,7 +35,7 @@ const BREAKPOINT: Record<string, number> = { sm: 640, md: 768, lg: 1024, xl: 128
  * keeps the colgroup and the cells telling the same story.
  */
 function useShownColumns<T>(columns: Array<Column<T>>) {
-  const [width, setWidth] = useState(() => (typeof window === 'undefined' ? 1440 : window.innerWidth));
+  const [width, setWidth] = useState(() => window.innerWidth);
   useEffect(() => {
     const onResize = () => setWidth(window.innerWidth);
     window.addEventListener('resize', onResize);

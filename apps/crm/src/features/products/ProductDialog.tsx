@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { saveProduct } from 'zitejs/api';
+import { saveProduct } from '../../functions/saveProduct.functions';
 import { FormDialog } from '../../ui/Dialog';
 import { Field, FieldRow, Input, Select, SwitchRow, Textarea } from '../../ui/Form';
 import { errorMessage } from '../../lib/errors';
@@ -64,7 +64,7 @@ export default function ProductDialog({
       return;
     }
     try {
-      await saveProduct({ id: product?.id, name: name.trim(), sku: sku.trim(), description: description.trim(), unitPrice: price, billing, category: category.trim(), active });
+      await saveProduct({ data: { id: product?.id, name: name.trim(), sku: sku.trim(), description: description.trim(), unitPrice: price, billing, category: category.trim(), active } });
       invalidateProducts(qc);
       onOpenChange(false);
       toast.success(product ? `${name.trim()} updated` : `${name.trim()} added to the price book`);

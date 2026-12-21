@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { deleteView, saveView } from 'zitejs/api';
+import { deleteView } from '../functions/deleteView.functions';
+import { saveView } from '../functions/saveView.functions';
 import { Button } from '../ui/Button';
 import { FormDialog } from '../ui/Dialog';
 import { Field, Input, SwitchRow } from '../ui/Form';
@@ -34,7 +35,7 @@ export function SaveViewDialog({ open, onOpenChange, scope, config, existing }: 
     }
     setPending(true);
     try {
-      await saveView({ id: existing?.id, name: name.trim(), scope, config, shared });
+      await saveView({ data: { id: existing?.id, name: name.trim(), scope, config, shared } });
       await invalidateWorkspace(qc);
       toast.success(existing ? 'View updated' : 'View saved');
       onOpenChange(false);
@@ -56,7 +57,7 @@ export function SaveViewDialog({ open, onOpenChange, scope, config, existing }: 
     if (!ok) return;
     setPending(true);
     try {
-      await deleteView({ id: existing.id });
+      await deleteView({ data: { id: existing.id } });
       await invalidateWorkspace(qc);
       toast.success('View deleted');
       onOpenChange(false);

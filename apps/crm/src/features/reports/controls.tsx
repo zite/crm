@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { periodEnd, periodLabel, periodStart, shiftPeriod, type PeriodKind } from '@project/shared/dates';
-import { useWorkspace } from '../../lib/workspace';
+import { readRemembered, remember } from '../../lib/remembered';
+import { defaultPipelineOf, useWorkspace, type Workspace } from '../../lib/workspace';
 
 /**
  * The one control bar behind all six reports: which period, which pipeline,
@@ -37,47 +38,59 @@ export type ReportControls = ReportControlState & {
 const STORAGE_KEY = 'crm.reports.controls';
 const Ctx = createContext<ReportControls | null>(null);
 
-function readStored(): Partial<ReportControlState> | null {
+/** The controls as last left, for the report routes' loaders as well as the provider. */
+export function readReportControls(ws: Pick<Workspace, 'capabilities'>): ReportControlState {
+  let stored: Partial<ReportControlState> | null = null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Partial<ReportControlState>) : null;
+    const raw = readRemembered(STORAGE_KEY);
+    stored = raw ? (JSON.parse(raw) as Partial<ReportControlState>) : null;
   } catch {
-    return null;
+    stored = null;
   }
+  return {
+    period: stored?.period === 'Month' || stored?.period === 'Year' ? stored.period : 'Quarter',
+    offset: typeof stored?.offset === 'number' ? Math.max(-24, Math.min(8, stored.offset)) : 0,
+    pipelineId: typeof stored?.pipelineId === 'string' ? stored.pipelineId : null,
+    who: stored?.who ?? defaultWho(ws),
+  };
 }
+
+const defaultWho = (ws: Pick<Workspace, 'capabilities'>): WhoScope => (ws.capabilities.includes('quotas.manage') ? { kind: 'everyone' } : { kind: 'me' });
+
+/** What every report endpoint takes for these controls: only the keys that are actually narrowed. */
+export function reportQueryOf(state: ReportControlState, ws: Pick<Workspace, 'me' | 'settings' | 'today'>): ReportControls['query'] {
+  const from = shiftPeriod(periodStart(ws.today, state.period, ws.settings.fiscalYearStartMonth), state.period, state.offset);
+  const who = state.who;
+  const ownerIds = who.kind === 'me' ? [ws.me.id] : who.kind === 'member' ? [who.id] : undefined;
+  const teamId = who.kind === 'team' ? who.id : undefined;
+  return {
+    period: state.period,
+    periodStart: from,
+    ...(state.pipelineId ? { pipelineId: state.pipelineId } : {}),
+    ...(teamId ? { teamId } : {}),
+    ...(ownerIds ? { ownerIds } : {}),
+    today: ws.today,
+  };
+}
+
+/** The pipeline a one-pipeline report describes for these controls. */
+export const requiredPipelineOf = (state: ReportControlState, ws: Pick<Workspace, 'pipelines'>) => state.pipelineId ?? defaultPipelineOf(ws)?.id ?? '';
 
 export function ReportControlsProvider({ children }: { children: ReactNode }) {
   const ws = useWorkspace();
-  const canSeeTeamByDefault = ws.can('quotas.manage');
 
-  const [state, setState] = useState<ReportControlState>(() => {
-    const stored = readStored();
-    return {
-      period: stored?.period === 'Month' || stored?.period === 'Year' ? stored.period : 'Quarter',
-      offset: typeof stored?.offset === 'number' ? Math.max(-24, Math.min(8, stored.offset)) : 0,
-      pipelineId: typeof stored?.pipelineId === 'string' ? stored.pipelineId : null,
-      who: stored?.who ?? (canSeeTeamByDefault ? { kind: 'everyone' } : { kind: 'me' }),
-    };
-  });
+  const [state, setState] = useState<ReportControlState>(() => readReportControls(ws));
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* private window */
-    }
-  }, [state]);
+  useEffect(() => remember(STORAGE_KEY, state), [state]);
 
   const set = useCallback((patch: Partial<ReportControlState>) => setState(current => ({ ...current, ...patch })), []);
-  const reset = useCallback(() => setState({ period: 'Quarter', offset: 0, pipelineId: null, who: canSeeTeamByDefault ? { kind: 'everyone' } : { kind: 'me' } }), [canSeeTeamByDefault]);
+  const reset = useCallback(() => setState({ period: 'Quarter', offset: 0, pipelineId: null, who: defaultWho(ws) }), [ws]);
 
   const value = useMemo<ReportControls>(() => {
-    const fiscal = ws.settings.fiscalYearStartMonth;
-    const from = shiftPeriod(periodStart(ws.today, state.period, fiscal), state.period, state.offset);
+    const query = reportQueryOf(state, ws);
+    const from = query.periodStart;
     const to = periodEnd(from, state.period);
     const who = state.who;
-    const ownerIds = who.kind === 'me' ? [ws.me.id] : who.kind === 'member' ? [who.id] : undefined;
-    const teamId = who.kind === 'team' ? who.id : undefined;
     const whoLabel =
       who.kind === 'everyone'
         ? 'Everyone'
@@ -92,15 +105,8 @@ export function ReportControlsProvider({ children }: { children: ReactNode }) {
       reset,
       from,
       to,
-      label: periodLabel(from, state.period, fiscal),
-      query: {
-        period: state.period,
-        periodStart: from,
-        ...(state.pipelineId ? { pipelineId: state.pipelineId } : {}),
-        ...(teamId ? { teamId } : {}),
-        ...(ownerIds ? { ownerIds } : {}),
-        today: ws.today,
-      },
+      label: periodLabel(from, state.period, ws.settings.fiscalYearStartMonth),
+      query,
       whoLabel,
       isNarrowed: who.kind !== 'everyone' || Boolean(state.pipelineId),
     };

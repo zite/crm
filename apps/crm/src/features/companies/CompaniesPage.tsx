@@ -1,6 +1,6 @@
 import { Archive, ArrowsClockwise, Buildings, CopySimple, DotsThree, DownloadSimple, FloppyDisk, Plus, Tag as TagIcon, Trash, UserPlus } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -26,6 +26,23 @@ import { DuplicatesDialog } from './Duplicates';
 import { COMPANY_GROUP_OPTIONS, COMPANY_SORTS, COMPANY_TYPE_TONE, companyTotals, groupCompanies, type Company, type CompanyFilters, type CompanySort } from './companyHelpers';
 import { useCompanyActions } from './mutations';
 import { useCompanies } from './queries';
+import type { ListState } from '../../records/useListState';
+
+export const COMPANIES_LIST: ListState<CompanyFilters, CompanySort['key']> = {
+  layout: 'list',
+  sort: { key: 'openValue', dir: 'desc' },
+  groupBy: 'none',
+  columns: null,
+  filters: {},
+  search: '',
+};
+
+/** What the list asks the server for; the route's loader asks the same. */
+export const companiesListInput = (state: ListState<CompanyFilters, CompanySort['key']>) => ({
+  filters: { ...state.filters, search: state.search || undefined },
+  sort: state.sort,
+  limit: 1000,
+});
 
 /** Companies: the book of business as a ledger you can sort, group and act on. */
 export function CompaniesPage() {
@@ -33,36 +50,27 @@ export function CompaniesPage() {
   const navigate = useNavigate();
   const actions = useAppActions();
   const companyActions = useCompanyActions();
-  const [params, setParams] = useSearchParams();
+  const params = useSearch({ from: '/_app/companies/' });
+  const searchNavigate = useNavigate({ from: '/companies/' });
+  const setParams = (search: typeof params, opts?: { replace?: boolean }) => searchNavigate({ search, replace: opts?.replace });
   const [saveOpen, setSaveOpen] = useState(false);
   const [dupesOpen, setDupesOpen] = useState(false);
   const [deleting, setDeleting] = useState<Company[] | null>(null);
   useDocumentTitle('Companies', ws.settings.organizationName);
 
-  const viewId = params.get('view');
+  const viewId = (params.view ?? null);
   const savedView = viewId ? ws.views.find(v => v.id === viewId) ?? null : null;
 
-  const list = useListState<CompanyFilters, CompanySort['key']>('companies', {
-    layout: 'list',
-    sort: { key: 'openValue', dir: 'desc' },
-    groupBy: 'none',
-    columns: null,
-    filters: {},
-    search: '',
-  });
+  const list = useListState('companies', COMPANIES_LIST);
 
-  const query = useCompanies({
-    filters: { ...list.state.filters, search: list.state.search || undefined },
-    sort: list.state.sort,
-    limit: 1000,
-  });
+  const query = useCompanies(companiesListInput(list.state));
   const companies = query.data?.companies ?? [];
   const totals = useMemo(() => companyTotals(companies), [companies]);
 
   const nav = useListNav({
     items: companies,
     getId: c => c.id,
-    onOpen: company => navigate(`/companies/${company.id}`),
+    onOpen: company => navigate({ to: '/companies/$id', params: { id: company.id } }),
     onPeek: company => actions.openPeek({ type: 'company', id: company.id }),
     enabled: !actions.paletteOpen && !deleting && !dupesOpen && !saveOpen,
     // With a peek open, J/K walk the list behind it and bring the sheet along.
@@ -302,7 +310,7 @@ export function CompaniesPage() {
               nav.setFocusId(company.id);
               actions.openPeek({ type: 'company', id: company.id });
             }}
-            onRowDoubleClick={company => navigate(`/companies/${company.id}`)}
+            onRowDoubleClick={company => navigate({ to: '/companies/$id', params: { id: company.id } })}
             focusId={nav.focusId}
             selected={nav.selected}
             onToggleSelect={nav.toggleSelect}
@@ -324,7 +332,7 @@ export function CompaniesPage() {
                   </Button>
                 </MenuTrigger>
                 <MenuContent align="end">
-                  <MenuItem onSelect={() => navigate(`/companies/${company.id}`)}>Open company</MenuItem>
+                  <MenuItem onSelect={() => navigate({ to: '/companies/$id', params: { id: company.id } })}>Open company</MenuItem>
                   {canEdit && (
                     <MenuItem icon={<Plus size={16} />} onSelect={() => actions.openCreate('deal', { companyId: company.id, companyName: company.name })}>
                       New deal

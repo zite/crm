@@ -1,16 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-  deleteCompanies as deleteCompaniesApi,
-  deleteContacts as deleteContactsApi,
-  mergeRecords as mergeRecordsApi,
-  updateCompanies as updateCompaniesApi,
-  updateContacts as updateContactsApi,
-  type ListCompaniesOutputType,
-  type ListContactsOutputType,
-  type UpdateCompaniesInputType,
-  type UpdateContactsInputType,
-} from 'zitejs/api';
+import { deleteCompanies as deleteCompaniesApi } from '../../functions/deleteCompanies.functions';
+import { deleteContacts as deleteContactsApi } from '../../functions/deleteContacts.functions';
+import { mergeRecords as mergeRecordsApi } from '../../functions/mergeRecords.functions';
+import { updateCompanies as updateCompaniesApi, type UpdateCompaniesInputType } from '../../functions/updateCompanies.functions';
+import { updateContacts as updateContactsApi, type UpdateContactsInputType } from '../../functions/updateContacts.functions';
+import { type ListCompaniesOutputType } from '../../functions/listCompanies.functions';
+import { type ListContactsOutputType } from '../../functions/listContacts.functions';
 import { errorMessage } from '../../lib/errors';
 import { invalidateCompany, invalidateContact } from './queries';
 
@@ -46,7 +42,7 @@ export function useCompanyActions() {
   const qc = useQueryClient();
 
   const update = useMutation({
-    mutationFn: (vars: { ids: string[]; patch: CompanyPatch; optimistic?: (row: CompanyRow) => CompanyRow }) => updateCompaniesApi({ ids: vars.ids, patch: vars.patch }),
+    mutationFn: (vars: { ids: string[]; patch: CompanyPatch; optimistic?: (row: CompanyRow) => CompanyRow }) => updateCompaniesApi({ data: { ids: vars.ids, patch: vars.patch } }),
     onMutate: async vars => {
       if (!vars.optimistic) return {};
       await qc.cancelQueries({ queryKey: ['companies'] });
@@ -63,7 +59,7 @@ export function useCompanyActions() {
   });
 
   const remove = useMutation({
-    mutationFn: (vars: { ids: string[]; withRelated?: boolean }) => deleteCompaniesApi({ ids: vars.ids, withRelated: vars.withRelated }),
+    mutationFn: (vars: { ids: string[]; withRelated?: boolean }) => deleteCompaniesApi({ data: { ids: vars.ids, withRelated: vars.withRelated } }),
     onSuccess: result => {
       const extra = [result.deletedContacts ? `${result.deletedContacts} contacts` : '', result.deletedDeals ? `${result.deletedDeals} deals` : ''].filter(Boolean).join(' and ');
       toast.success(result.deleted === 1 ? `Company deleted${extra ? ` with its ${extra}` : ''}` : `${result.deleted} companies deleted`);
@@ -73,7 +69,7 @@ export function useCompanyActions() {
   });
 
   const merge = useMutation({
-    mutationFn: (vars: { survivorId: string; duplicateIds: string[]; prefer?: 'survivor' | 'newest' }) => mergeRecordsApi({ type: 'company', ...vars }),
+    mutationFn: (vars: { survivorId: string; duplicateIds: string[]; prefer?: 'survivor' | 'newest' }) => mergeRecordsApi({ data: { type: 'company', ...vars } }),
     onSuccess: result => toast.success(result.merged === 1 ? 'Companies merged' : `${result.merged + 1} companies merged`),
     onError: error => toast.error(errorMessage(error, 'Couldn’t merge those companies')),
     onSettled: (_r, _e, vars) => invalidateCompany(qc, vars.survivorId),
@@ -95,7 +91,7 @@ export function useContactActions() {
   const qc = useQueryClient();
 
   const update = useMutation({
-    mutationFn: (vars: { ids: string[]; patch: ContactPatch; optimistic?: (row: ContactRow) => ContactRow }) => updateContactsApi({ ids: vars.ids, patch: vars.patch }),
+    mutationFn: (vars: { ids: string[]; patch: ContactPatch; optimistic?: (row: ContactRow) => ContactRow }) => updateContactsApi({ data: { ids: vars.ids, patch: vars.patch } }),
     onMutate: async vars => {
       if (!vars.optimistic) return {};
       await qc.cancelQueries({ queryKey: ['contacts'] });
@@ -112,14 +108,14 @@ export function useContactActions() {
   });
 
   const remove = useMutation({
-    mutationFn: (ids: string[]) => deleteContactsApi({ ids }),
+    mutationFn: (ids: string[]) => deleteContactsApi({ data: { ids } }),
     onSuccess: result => toast.success(result.deleted === 1 ? 'Contact deleted' : `${result.deleted} contacts deleted`),
     onError: error => toast.error(errorMessage(error, 'Couldn’t delete that contact')),
     onSettled: () => invalidateContact(qc),
   });
 
   const merge = useMutation({
-    mutationFn: (vars: { survivorId: string; duplicateIds: string[]; prefer?: 'survivor' | 'newest' }) => mergeRecordsApi({ type: 'contact', ...vars }),
+    mutationFn: (vars: { survivorId: string; duplicateIds: string[]; prefer?: 'survivor' | 'newest' }) => mergeRecordsApi({ data: { type: 'contact', ...vars } }),
     onSuccess: result => toast.success(result.merged === 1 ? 'Contacts merged' : `${result.merged + 1} contacts merged`),
     onError: error => toast.error(errorMessage(error, 'Couldn’t merge those contacts')),
     onSettled: (_r, _e, vars) => invalidateContact(qc, vars.survivorId),

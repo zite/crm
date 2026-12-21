@@ -1,11 +1,11 @@
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { zite } from 'zitejs/db';
 import { bool, iso, json, num, ref, str } from '@project/shared/server/sql';
 import { FORM_FIELD_TYPES, parseFormFields } from '@project/shared/server/leads';
 import { FORM_ASSIGNMENTS, FORM_STATUSES, SUBMISSION_OUTCOMES } from '@project/shared/constants';
 
 /**
- * SERVER ONLY — imported by src/api/*.ts, never by a component.
+ * SERVER ONLY — imported by src/functions/*.functions.ts, never by a component.
  *
  * Forms and their submissions, read once and shaped the same for the list, the
  * editor and the submissions tab. Counts come from the Submissions table rather

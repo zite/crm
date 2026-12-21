@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { zite } from 'zitejs/db';
 import { json, num, numOrNull, Params, ref, str, iso } from '@project/shared/server/sql';
 import { jsonHasAny } from '@project/shared/server/records';
@@ -7,7 +7,7 @@ import { LEAD_STATUSES, type LeadStatus } from '@project/shared/constants';
 import { ratingForScore } from '@project/shared/leads';
 
 /**
- * SERVER ONLY — imported by src/api/*.ts, never by a component.
+ * SERVER ONLY — imported by src/functions/*.functions.ts, never by a component.
  *
  * The one lead query: the ledger, the review deck, the lead page and the
  * reports drill-down all read rows through here, so a lead looks the same

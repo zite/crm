@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { updateActivity } from 'zitejs/api';
+import { updateActivity } from '../../functions/updateActivity.functions';
 import { FormDialog } from '../../ui/Dialog';
 import { Field, FieldRow, Input } from '../../ui/Form';
 import { DatePicker, FieldButton } from '../../pickers/pickers';
@@ -41,12 +41,12 @@ export function RescheduleMeetingDialog({ meeting, onOpenChange }: { meeting: Me
     try {
       const occurredAt = new Date(`${day}T${time}:00`);
       const minutes = meeting.durationMinutes ?? (meeting.endsAt ? Math.round((Date.parse(meeting.endsAt) - Date.parse(meeting.occurredAt)) / 60_000) : 30);
-      await updateActivity({
+      await updateActivity({ data: {
         id: meeting.id,
         occurredAt: occurredAt.toISOString(),
         endsAt: new Date(occurredAt.getTime() + Math.max(5, minutes) * 60_000).toISOString(),
         outcome: 'Scheduled',
-      });
+      } });
       invalidate(qc, 'timeline', 'home', 'deals', 'deal');
       toast.success(`Moved to ${shortDate(day)}`);
       onOpenChange(false);

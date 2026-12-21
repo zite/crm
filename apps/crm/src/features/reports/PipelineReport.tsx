@@ -1,6 +1,6 @@
 import { ArrowDown, Warning } from '@phosphor-icons/react';
 import { Bar, BarChart, Legend } from 'recharts';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { Card, PageBody, Skeleton } from '../../ui/Layout';
 import { cn } from '../../ui/cn';
 import { Money } from '../../glyphs';
@@ -32,7 +32,7 @@ export function PipelineReport() {
 
   const openDeals = (filters: Parameters<typeof pushDealFilters>[0]) => {
     pushDealFilters({ ...filters, pipelineId });
-    navigate('/deals');
+    navigate({ to: '/deals' });
   };
 
   const remaining = Math.max(0, (data?.summary.quota ?? 0) - (data?.summary.wonAmount ?? 0));

@@ -1,6 +1,6 @@
 import { ArrowRight, Buildings, User } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
-import type { FindDuplicatesOutputType } from 'zitejs/api';
+import type { FindDuplicatesOutputType } from '../../functions/findDuplicates.functions';
 import { Avatar } from '../../ui/Avatar';
 import { FormDialog } from '../../ui/Dialog';
 import { Checkbox, Segmented } from '../../ui/Form';

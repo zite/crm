@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, BookmarkSimple, CheckCircle, Prohibit, SkipForward, Trophy, WarningCircle } from '@phosphor-icons/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -19,6 +19,9 @@ import { ConvertLeadDialog } from './ConvertLeadDialog';
 import { DisqualifyDialog } from './DisqualifyDialog';
 import { LeadScoreDial } from './LeadGlyphs';
 import { useLead, useLeadActions, useLeads, type Lead } from './leadData';
+
+/** Every new lead, best first: the deck. */
+export const REVIEW_DECK_INPUT: Parameters<typeof useLeads>[0] = { filters: { status: ['New'] }, sort: { key: 'score', dir: 'desc' }, limit: 200 };
 
 /**
  * The review deck: one lead at a time, big and calm.
@@ -40,7 +43,7 @@ export function LeadReviewPage() {
   const [disqualifying, setDisqualifying] = useState(false);
   useDocumentTitle('Review leads', ws.settings.organizationName);
 
-  const query = useLeads({ filters: { status: ['New'] }, sort: { key: 'score', dir: 'desc' }, limit: 200 });
+  const query = useLeads(REVIEW_DECK_INPUT);
   const all = useMemo(() => query.data?.leads ?? [], [query.data]);
 
   // A lead you skipped and then decided from elsewhere is gone: only count the
@@ -131,10 +134,10 @@ export function LeadReviewPage() {
         // tabbing to "Start working" and pressing Enter opens the lead instead.
         const active = document.activeElement;
         if (active instanceof HTMLElement && active.closest('button, a[href], [role="button"]')) return false;
-        navigate(`/leads/${current.id}`);
+        navigate({ to: '/leads/$id', params: { id: current.id } });
       },
       esc: () => {
-        navigate('/leads');
+        navigate({ to: '/leads' });
       },
     },
     { enabled: !busy },
@@ -166,7 +169,7 @@ export function LeadReviewPage() {
               <Button variant="primary" onClick={() => void query.refetch()}>
                 Try again
               </Button>
-              <Button variant="secondary" onClick={() => navigate('/leads')}>
+              <Button variant="secondary" onClick={() => navigate({ to: '/leads' })}>
                 Back to leads
               </Button>
             </>
@@ -233,7 +236,7 @@ export function LeadReviewPage() {
               icon={<CheckCircle size={22} weight="duotone" />}
               title={decided > 0 ? `You worked through ${decided} ${decided === 1 ? 'lead' : 'leads'}` : 'No new leads waiting'}
               actions={
-                <Button variant="primary" onClick={() => navigate('/leads')}>
+                <Button variant="primary" onClick={() => navigate({ to: '/leads' })}>
                   Back to leads
                 </Button>
               }

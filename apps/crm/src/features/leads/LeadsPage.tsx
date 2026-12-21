@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowsClockwise, Broom, Cards, DownloadSimple, Plus, Prohibit, Trash, UserCircle, WarningCircle } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { EmptyState, ListSkeleton, PageHeader, StatStrip } from '../../ui/Layout';
@@ -24,6 +24,26 @@ import { DisqualifyDialog } from './DisqualifyDialog';
 import { LeadFilterMenu, leadFilterChips } from './LeadFilters';
 import { LeadScore, ResponseCell } from './LeadGlyphs';
 import { isNeglected, useLeadActions, useLeads, type Lead, type LeadFilters, type LeadSort } from './leadData';
+import type { ListState } from '../../records/useListState';
+
+export const LEADS_LIST: ListState<LeadFilters, LeadSort['key']> = {
+  layout: 'list',
+  sort: { key: 'receivedAt', dir: 'desc' },
+  groupBy: null,
+  columns: null,
+  filters: { status: ['New', 'Working', 'Nurturing'] },
+  search: '',
+};
+
+/** What the list asks the server for; the route's loader asks the same. */
+export const leadsListInput = (state: ListState<LeadFilters, LeadSort['key']>) => ({
+  filters: { ...state.filters, search: state.search || undefined },
+  sort: state.sort,
+  limit: 1000,
+});
+
+/** The whole inbox, behind the tiles. */
+export const ALL_LEADS_INPUT: Parameters<typeof useLeads>[0] = { filters: {}, sort: { key: 'receivedAt', dir: 'desc' }, limit: 1000 };
 
 const SORTS = [
   { value: 'receivedAt', label: 'Newest first' },
@@ -42,26 +62,21 @@ export function LeadsPage() {
   const navigate = useNavigate();
   const actions = useAppActions();
   const leadActions = useLeadActions();
-  const [params, setParams] = useSearchParams();
+  const params = useSearch({ from: '/_app/leads/' });
+  const searchNavigate = useNavigate({ from: '/leads/' });
+  const setParams = (search: typeof params, opts?: { replace?: boolean }) => searchNavigate({ search, replace: opts?.replace });
   const [saveOpen, setSaveOpen] = useState(false);
   const [disqualifying, setDisqualifying] = useState<string[] | null>(null);
   useDocumentTitle('Leads', ws.settings.organizationName);
 
-  const viewId = params.get('view');
+  const viewId = (params.view ?? null);
   const savedView = viewId ? ws.views.find(v => v.id === viewId) ?? null : null;
 
-  const list = useListState<LeadFilters, LeadSort['key']>('leads', {
-    layout: 'list',
-    sort: { key: 'receivedAt', dir: 'desc' },
-    groupBy: null,
-    columns: null,
-    filters: { status: ['New', 'Working', 'Nurturing'] },
-    search: '',
-  });
+  const list = useListState('leads', LEADS_LIST);
 
   // `?form=<id>` arrives from a form's "Leads from this form" link. It belongs
   // to the link, not to the list, so leaving the link drops it again.
-  const formParam = params.get('form');
+  const formParam = (params.form ?? null);
   useEffect(() => {
     if (formParam) {
       if (list.state.filters.formId !== formParam) list.setFilters({ formId: formParam, status: undefined });
@@ -70,11 +85,7 @@ export function LeadsPage() {
     }
   }, [formParam]);
 
-  const query = useLeads({
-    filters: { ...list.state.filters, search: list.state.search || undefined },
-    sort: list.state.sort,
-    limit: 1000,
-  });
+  const query = useLeads(leadsListInput(list.state));
   const leads = query.data?.leads ?? [];
   const formName = leads.find(l => l.formId === list.state.filters.formId)?.formName ?? null;
   const responseHours = query.data?.responseHours ?? ws.settings.preferences.leadResponseHours;
@@ -82,7 +93,7 @@ export function LeadsPage() {
   // The tiles are entry points into the whole inbox, so they read the whole
   // inbox. Deriving them from the filtered rows made every one of them say 0 the
   // moment a filter matched nothing — and "To review: 0" over 26 leads is a lie.
-  const everything = useLeads({ filters: {}, sort: { key: 'receivedAt', dir: 'desc' }, limit: 1000 });
+  const everything = useLeads(ALL_LEADS_INPUT);
 
   const stats = useMemo(() => {
     const rows = everything.data?.leads ?? [];
@@ -99,7 +110,7 @@ export function LeadsPage() {
   const nav = useListNav({
     items: leads,
     getId: l => l.id,
-    onOpen: lead => navigate(`/leads/${lead.id}`),
+    onOpen: lead => navigate({ to: '/leads/$id', params: { id: lead.id } }),
     onPeek: lead => actions.openPeek({ type: 'lead', id: lead.id }),
     // With a peek open, J/K walk the list and the sheet comes along.
     followFocus: actions.peek?.type === 'lead',
@@ -281,7 +292,7 @@ export function LeadsPage() {
                 </MenuContent>
               </Menu>
             )}
-            <Button variant="secondary" size="sm" leading={<Cards size={16} />} onClick={() => navigate('/leads/review')}>
+            <Button variant="secondary" size="sm" leading={<Cards size={16} />} onClick={() => navigate({ to: '/leads/review' })}>
               Review{stats.untriaged > 0 ? ` ${stats.untriaged}` : ''}
             </Button>
             {canEdit && (
@@ -296,7 +307,7 @@ export function LeadsPage() {
       <div className="px-5 pb-1 pt-5 sm:px-8">
         <StatStrip
           items={[
-            { label: 'To review', value: stats.untriaged, hint: 'New and untouched', onClick: () => navigate('/leads/review') },
+            { label: 'To review', value: stats.untriaged, hint: 'New and untouched', onClick: () => navigate({ to: '/leads/review' }) },
             { label: 'Mine', value: stats.mine, hint: 'New or working', onClick: () => list.setFilters({ ownerIds: [ws.me.id], status: ['New', 'Working'] }) },
             { label: 'Unassigned', value: stats.unassigned, hint: 'Nobody owns them', onClick: () => list.setFilters({ ownerIds: ['none'], status: ['New', 'Working'] }) },
             { label: 'No response yet', value: stats.neglected, hint: `Past ${responseHours}h`, onClick: () => list.setFilters({ noResponse: true, status: ['New', 'Working'] }) },
@@ -380,7 +391,7 @@ export function LeadsPage() {
                       New lead
                     </Button>
                   )}
-                  <Button variant="secondary" onClick={() => navigate('/outreach/forms')}>
+                  <Button variant="secondary" onClick={() => navigate({ to: '/outreach/forms' })}>
                     Set up a web form
                   </Button>
                 </>
@@ -397,7 +408,7 @@ export function LeadsPage() {
             sort={list.state.sort}
             onSort={key => list.toggleSort(key as LeadSort['key'])}
             onRowClick={lead => actions.openPeek({ type: 'lead', id: lead.id })}
-            onRowDoubleClick={lead => navigate(`/leads/${lead.id}`)}
+            onRowDoubleClick={lead => navigate({ to: '/leads/$id', params: { id: lead.id } })}
             focusId={nav.focusId}
             selected={nav.selected}
             onToggleSelect={nav.toggleSelect}

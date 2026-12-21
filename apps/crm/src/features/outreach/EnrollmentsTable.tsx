@@ -1,6 +1,6 @@
 import { Pause, Play, Prohibit, Users } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
@@ -65,7 +65,7 @@ export function EnrollmentsTable({ sequenceId, canManage, onEnroll }: { sequence
           <div className="min-w-0">
             <div className="truncate font-medium text-ink">
               {e.contactId ? (
-                <Link to={`/contacts/${e.contactId}`} className="hover:text-accent" onClick={event => event.stopPropagation()}>
+                <Link to="/contacts/$id" params={{ id: e.contactId }} className="hover:text-accent" onClick={event => event.stopPropagation()}>
                   {e.contactName || 'Deleted contact'}
                 </Link>
               ) : (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { DURATION_OPTIONS, defaultAvailability } from '@project/shared/availability';
 import { slugify } from '@project/shared/tokens';
@@ -33,7 +33,7 @@ export function CreateMeetingLinkDialog({ open, onOpenChange, defaults }: { open
     onSaved: result => {
       onOpenChange(false);
       toast.success('Meeting link created');
-      navigate(`/outreach/meetings/${result.id}`);
+      navigate({ to: '/outreach/meetings/$id', params: { id: result.id } });
     },
   });
 

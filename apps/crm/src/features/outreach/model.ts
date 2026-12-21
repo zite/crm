@@ -1,7 +1,10 @@
 import { CheckSquare, EnvelopeSimple, LinkedinLogo, PaperPlaneTilt, Phone } from '@phosphor-icons/react';
 import { createElement, type ReactNode } from 'react';
 import { MERGE_FIELDS, renderMerge, type MergeContext } from '@project/shared/merge';
-import type { GetSequenceOutputType, ListEnrollmentsOutputType, ListSequencesOutputType, ListTemplatesOutputType } from 'zitejs/api';
+import type { GetSequenceOutputType } from '../../functions/getSequence.functions';
+import type { ListEnrollmentsOutputType } from '../../functions/listEnrollments.functions';
+import type { ListSequencesOutputType } from '../../functions/listSequences.functions';
+import type { ListTemplatesOutputType } from '../../functions/listTemplates.functions';
 import type { Tone } from '../../ui/Chip';
 
 /**

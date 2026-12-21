@@ -9,7 +9,7 @@ import { cn } from '../../ui/cn';
 import { useWorkspace } from '../../lib/workspace';
 import { useQuotas, useSaveQuota } from './queries';
 import type { PeriodKind } from '@project/shared/dates';
-import type { ListQuotasOutputType } from 'zitejs/api';
+import type { ListQuotasOutputType } from '../../functions/listQuotas.functions';
 
 type QuotaRow = ListQuotasOutputType['rows'][number];
 type Metric = 'Revenue' | 'Deals Won' | 'Meetings' | 'Calls';

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Sparkle } from '@phosphor-icons/react';
-import { aiDraftEmail, sendEmail } from 'zitejs/api';
+import { aiDraftEmail } from '../functions/aiDraftEmail.functions';
+import { sendEmail } from '../functions/sendEmail.functions';
 import { Button } from '../ui/Button';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '../ui/Menu';
 import { FormDialog } from '../ui/Dialog';
@@ -45,7 +46,7 @@ export function EmailDialog({ open, onOpenChange, target, subject: initialSubjec
     if (!target) return;
     setDrafting(true);
     try {
-      const result = await aiDraftEmail({ intent, dealId: target.dealId ?? null, contactId: target.contactId ?? null, leadId: target.leadId ?? null });
+      const result = await aiDraftEmail({ data: { intent, dealId: target.dealId ?? null, contactId: target.contactId ?? null, leadId: target.leadId ?? null } });
       setSubject(result.subject);
       setBody(result.body);
       if (!result.aiGenerated) toast.message('Starter draft — connect Anthropic in settings for a written one');
@@ -74,7 +75,7 @@ export function EmailDialog({ open, onOpenChange, target, subject: initialSubjec
     }
     setPending(true);
     try {
-      const result = await sendEmail({
+      const result = await sendEmail({ data: {
         contactId: target.contactId ?? null,
         leadId: target.leadId ?? null,
         companyId: target.companyId ?? null,
@@ -85,7 +86,7 @@ export function EmailDialog({ open, onOpenChange, target, subject: initialSubjec
         body: body.trim(),
         templateId,
         followUp: followUp.trim() ? { title: followUp.trim(), dueDate: todayString() } : null,
-      });
+      } });
       invalidate(qc, 'timeline', 'deals', 'deal', 'contacts', 'leads', 'tasks');
       onOpenChange(false);
       if (result.delivery === 'Sent') toast.success('Email sent');

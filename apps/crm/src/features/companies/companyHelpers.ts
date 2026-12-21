@@ -1,4 +1,4 @@
-import type { ListCompaniesInputType, ListCompaniesOutputType } from 'zitejs/api';
+import type { ListCompaniesInputType, ListCompaniesOutputType } from '../../functions/listCompanies.functions';
 import type { WorkspaceApi } from '../../lib/workspace';
 
 export type Company = ListCompaniesOutputType['companies'][number];

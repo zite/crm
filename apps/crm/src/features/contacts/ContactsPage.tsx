@@ -1,6 +1,6 @@
 import { Archive, ArrowsClockwise, Buildings, CopySimple, DotsThree, DownloadSimple, EnvelopeSimple, FloppyDisk, Plus, Tag as TagIcon, Trash, Users } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -24,6 +24,23 @@ import { useWorkspace } from '../../lib/workspace';
 import { DuplicatesDialog } from '../companies/Duplicates';
 import { useContactActions } from '../companies/mutations';
 import { useContacts } from '../companies/queries';
+import type { ListState } from '../../records/useListState';
+
+export const CONTACTS_LIST: ListState<ContactFilters, ContactSort['key']> = {
+  layout: 'list',
+  sort: { key: 'lastActivityAt', dir: 'desc' },
+  groupBy: 'none',
+  columns: null,
+  filters: {},
+  search: '',
+};
+
+/** What the list asks the server for; the route's loader asks the same. */
+export const contactsListInput = (state: ListState<ContactFilters, ContactSort['key']>) => ({
+  filters: { ...state.filters, search: state.search || undefined },
+  sort: state.sort,
+  limit: 1000,
+});
 import { ContactFilterMenu, contactFilterChips } from './ContactFilters';
 import { CONTACT_GROUP_OPTIONS, CONTACT_SORTS, contactTotals, groupContacts, reachability, type Contact, type ContactFilters, type ContactSort } from './contactHelpers';
 
@@ -34,29 +51,20 @@ export function ContactsPage() {
   const navigate = useNavigate();
   const actions = useAppActions();
   const contactActions = useContactActions();
-  const [params, setParams] = useSearchParams();
+  const params = useSearch({ from: '/_app/contacts/' });
+  const searchNavigate = useNavigate({ from: '/contacts/' });
+  const setParams = (search: typeof params, opts?: { replace?: boolean }) => searchNavigate({ search, replace: opts?.replace });
   const [saveOpen, setSaveOpen] = useState(false);
   const [dupesOpen, setDupesOpen] = useState(false);
   const [emailTarget, setEmailTarget] = useState<EmailTarget | null>(null);
   useDocumentTitle('Contacts', ws.settings.organizationName);
 
-  const viewId = params.get('view');
+  const viewId = (params.view ?? null);
   const savedView = viewId ? ws.views.find(v => v.id === viewId) ?? null : null;
 
-  const list = useListState<ContactFilters, ContactSort['key']>('contacts', {
-    layout: 'list',
-    sort: { key: 'lastActivityAt', dir: 'desc' },
-    groupBy: 'none',
-    columns: null,
-    filters: {},
-    search: '',
-  });
+  const list = useListState('contacts', CONTACTS_LIST);
 
-  const query = useContacts({
-    filters: { ...list.state.filters, search: list.state.search || undefined },
-    sort: list.state.sort,
-    limit: 1000,
-  });
+  const query = useContacts(contactsListInput(list.state));
   const contacts = query.data?.contacts ?? [];
   const quietBefore = useMemo(() => Date.now() - 60 * 86_400_000, []);
   const totals = useMemo(() => contactTotals(contacts, quietBefore), [contacts, quietBefore]);
@@ -64,7 +72,7 @@ export function ContactsPage() {
   const nav = useListNav({
     items: contacts,
     getId: c => c.id,
-    onOpen: contact => navigate(`/contacts/${contact.id}`),
+    onOpen: contact => navigate({ to: '/contacts/$id', params: { id: contact.id } }),
     onPeek: contact => actions.openPeek({ type: 'contact', id: contact.id }),
     enabled: !actions.paletteOpen && !dupesOpen && !saveOpen && !emailTarget,
     // With a peek open, J/K walk the list behind it and bring the sheet along.
@@ -100,7 +108,7 @@ export function ContactsPage() {
       interactive: true,
       cell: contact =>
         contact.companyId ? (
-          <button className="flex min-w-0 items-center gap-2 rounded-sm px-1 py-1 text-left hover:bg-hover" onClick={() => navigate(`/companies/${contact.companyId}`)}>
+          <button className="flex min-w-0 items-center gap-2 rounded-sm px-1 py-1 text-left hover:bg-hover" onClick={() => navigate({ to: '/companies/$id', params: { id: contact.companyId ?? '' } })}>
             <CompanyMark name={contact.companyName ?? ''} id={contact.companyId} size="xs" />
             <span className="max-w-[150px] truncate">{contact.companyName}</span>
           </button>
@@ -345,7 +353,7 @@ export function ContactsPage() {
               nav.setFocusId(contact.id);
               actions.openPeek({ type: 'contact', id: contact.id });
             }}
-            onRowDoubleClick={contact => navigate(`/contacts/${contact.id}`)}
+            onRowDoubleClick={contact => navigate({ to: '/contacts/$id', params: { id: contact.id } })}
             focusId={nav.focusId}
             selected={nav.selected}
             onToggleSelect={nav.toggleSelect}
@@ -361,7 +369,7 @@ export function ContactsPage() {
                     </Button>
                   </MenuTrigger>
                   <MenuContent align="end">
-                    <MenuItem onSelect={() => navigate(`/contacts/${contact.id}`)}>Open contact</MenuItem>
+                    <MenuItem onSelect={() => navigate({ to: '/contacts/$id', params: { id: contact.id } })}>Open contact</MenuItem>
                     {ws.can('outreach.send') && (
                       <MenuItem
                         icon={<EnvelopeSimple size={16} />}
@@ -373,7 +381,7 @@ export function ContactsPage() {
                       </MenuItem>
                     )}
                     {contact.email && <MenuItem onSelect={() => void navigator.clipboard?.writeText(contact.email as string)}>Copy email address</MenuItem>}
-                    {contact.companyId && <MenuItem icon={<Buildings size={16} />} onSelect={() => navigate(`/companies/${contact.companyId}`)}>Open company</MenuItem>}
+                    {contact.companyId && <MenuItem icon={<Buildings size={16} />} onSelect={() => navigate({ to: '/companies/$id', params: { id: contact.companyId ?? '' } })}>Open company</MenuItem>}
                   </MenuContent>
                 </Menu>
               );

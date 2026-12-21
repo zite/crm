@@ -2,7 +2,10 @@ import { ArrowDown, ArrowUp, Plus } from '@phosphor-icons/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { deleteChoice, deleteTag, saveChoice, saveTag } from 'zitejs/api';
+import { deleteChoice } from '../../functions/deleteChoice.functions';
+import { deleteTag } from '../../functions/deleteTag.functions';
+import { saveChoice } from '../../functions/saveChoice.functions';
+import { saveTag } from '../../functions/saveTag.functions';
 import { Button } from '../../ui/Button';
 import { FormDialog } from '../../ui/Dialog';
 import { Checkbox, Field, Input, Select } from '../../ui/Form';
@@ -51,7 +54,7 @@ export function ListsSection() {
   };
 
   const save = useMutation({
-    mutationFn: (input: Parameters<typeof saveChoice>[0]) => saveChoice(input),
+    mutationFn: (input: NonNullable<Parameters<typeof saveChoice>[0]>['data']) => saveChoice({ data: input ?? {} }),
     onSuccess: result => {
       afterWrite();
       toast.success(result.recordsRelabelled ? `Saved, and ${plural(result.recordsRelabelled, 'record')} updated` : result.created ? 'Value added' : 'Value saved');
@@ -61,7 +64,7 @@ export function ListsSection() {
   });
 
   const removeChoice = useMutation({
-    mutationFn: (input: { choiceId: string; confirm?: boolean }) => deleteChoice(input),
+    mutationFn: (input: { choiceId: string; confirm?: boolean }) => deleteChoice({ data: input ?? {} }),
     onSuccess: () => {
       afterWrite();
       toast.success('Value removed');
@@ -70,7 +73,7 @@ export function ListsSection() {
   });
 
   const saveTagM = useMutation({
-    mutationFn: (input: Parameters<typeof saveTag>[0]) => saveTag(input),
+    mutationFn: (input: NonNullable<Parameters<typeof saveTag>[0]>['data']) => saveTag({ data: input ?? {} }),
     onSuccess: result => {
       afterWrite();
       toast.success(result.created ? 'Tag added' : 'Tag saved');
@@ -80,7 +83,7 @@ export function ListsSection() {
   });
 
   const removeTag = useMutation({
-    mutationFn: (input: { tagId: string; confirm?: boolean }) => deleteTag(input),
+    mutationFn: (input: { tagId: string; confirm?: boolean }) => deleteTag({ data: input ?? {} }),
     onSuccess: result => {
       afterWrite();
       toast.success(result.recordsUsing ? `“${result.name}” deleted and taken off ${plural(result.recordsUsing, 'record')}` : 'Tag deleted');
@@ -91,7 +94,7 @@ export function ListsSection() {
   /* Both deletes ask the server first: it refuses with the real count, and that count is the confirmation. */
   const onDeleteChoice = async (choice: Choice) => {
     try {
-      await deleteChoice({ choiceId: choice.id });
+      await deleteChoice({ data: { choiceId: choice.id } });
       afterWrite();
       toast.success('Value removed');
     } catch (error) {
@@ -102,7 +105,7 @@ export function ListsSection() {
 
   const onDeleteTag = async (tag: Tag) => {
     try {
-      await deleteTag({ tagId: tag.id });
+      await deleteTag({ data: { tagId: tag.id } });
       afterWrite();
       toast.success('Tag deleted');
     } catch (error) {
@@ -211,7 +214,7 @@ export function ListsSection() {
   );
 }
 
-function ChoiceDialog({ list, choice, onClose, onSave, pending }: { list: ChoiceList; choice: Choice | null; onClose: () => void; onSave: (input: Parameters<typeof saveChoice>[0]) => void; pending: boolean }) {
+function ChoiceDialog({ list, choice, onClose, onSave, pending }: { list: ChoiceList; choice: Choice | null; onClose: () => void; onSave: (input: NonNullable<Parameters<typeof saveChoice>[0]>['data']) => void; pending: boolean }) {
   const [label, setLabel] = useState(choice?.label ?? '');
   const [relabel, setRelabel] = useState(true);
   const [uses, setUses] = useState<number | null>(null);
@@ -221,7 +224,7 @@ function ChoiceDialog({ list, choice, onClose, onSave, pending }: { list: Choice
   const count = async () => {
     if (!choice || uses != null) return;
     try {
-      const result = await saveChoice({ choiceId: choice.id, list, label: choice.label, dryRun: true });
+      const result = await saveChoice({ data: { choiceId: choice.id, list, label: choice.label, dryRun: true } });
       setUses(result.recordsUsing);
     } catch {
       setUses(0);
@@ -258,7 +261,7 @@ function ChoiceDialog({ list, choice, onClose, onSave, pending }: { list: Choice
   );
 }
 
-function TagDialog({ tag, onClose, onSave, pending }: { tag: Tag | null; onClose: () => void; onSave: (input: Parameters<typeof saveTag>[0]) => void; pending: boolean }) {
+function TagDialog({ tag, onClose, onSave, pending }: { tag: Tag | null; onClose: () => void; onSave: (input: NonNullable<Parameters<typeof saveTag>[0]>['data']) => void; pending: boolean }) {
   const [name, setName] = useState(tag?.name ?? '');
   const [color, setColor] = useState<TagColor>((tag?.color as TagColor) ?? 'slate');
   const [description, setDescription] = useState(tag?.description ?? '');

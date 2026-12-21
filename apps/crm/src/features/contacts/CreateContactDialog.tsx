@@ -2,8 +2,8 @@ import { Warning } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { useNavigate } from 'react-router-dom';
-import { createContact } from 'zitejs/api';
+import { useNavigate } from '@tanstack/react-router';
+import { createContact } from '../../functions/createContact.functions';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { FormDialog } from '../../ui/Dialog';
@@ -63,7 +63,7 @@ export default function CreateContactDialog({ open, onOpenChange, defaults }: { 
     setPending(true);
     setError(null);
     try {
-      const result = await createContact({
+      const result = await createContact({ data: {
         firstName: firstName.trim() || null,
         lastName: lastName.trim() || null,
         name,
@@ -76,10 +76,10 @@ export default function CreateContactDialog({ open, onOpenChange, defaults }: { 
         background: background.trim() || null,
         dealId,
         failOnDuplicate: !force,
-      });
+      } });
       invalidateContact(qc);
       onOpenChange(false);
-      toast.success('Contact added', { action: { label: 'Open', onClick: () => navigate(`/contacts/${result.id}`) } });
+      toast.success('Contact added', { action: { label: 'Open', onClick: () => navigate({ to: '/contacts/$id', params: { id: result.id } }) } });
     } catch (e) {
       const message = errorMessage(e, 'Couldn’t add that contact');
       if (/already uses/i.test(message)) setDuplicate(message);

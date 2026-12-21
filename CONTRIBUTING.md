@@ -17,42 +17,36 @@ Please open an issue before a large change, so we can agree the shape first.
 
 ## Getting a workspace to develop against
 
-Endpoints in `src/api/` run on Zite's runtime, not on your machine, so you need a
-workspace of your own before the app will load data. Install the template into one
-by following [Install it in your own workspace](README.md#install-it-in-your-own-workspace).
+Server functions (`src/functions/*.functions.ts`) and automations run on Zite's
+runtime, not on your machine, so you need a workspace of your own before the app
+will load data. Install the solution into one by following
+[Install it in your own workspace](README.md#install-it-in-your-own-workspace).
 It takes a few minutes. The workspace starts empty; load the sample organization
 from the bottom of **Settings → General** if you want records to work against.
 
-Then:
+Then make your changes in a Zite sandbox on that workspace, over MCP or in the
+Zite editor, and run `check_app`, `commit` and `publish_app` to try them. There is
+no local runtime or database. Locally you can install, check and build:
 
 ```bash
-yarn install
-cp .env.example .env.local   # put your workspace id in ZITE_BASE_ID
-yarn dev
+npm install
+npm run check
+npm run build
 ```
-
-The frontend hot-reloads locally. **Endpoint changes only take effect once they are
-deployed to your workspace.** Edit them in a Zite sandbox and `commit`, or push and
-pull them in. This catches everyone once.
 
 ## Before you open a pull request
 
 ```bash
-yarn generate    # only if you added, renamed or deleted an endpoint
-yarn run check   # tsc + endpoint bundling + vite build
+npm run check   # zitejs check: route tree, type-check, loader rules for every app and automation
+npm run build   # vite build of every app and automation
 ```
 
-`zitejs check` reports `bundle endpoints ✗` with no error on an app this size. That
-is a 1 MB stdout buffer in the checker, not your change. The `tsc` and `vite build`
-lines are the ones that matter. For real endpoint errors:
+CI runs the same two commands after `npm ci`.
 
-```bash
-npx zitejs bundle --app crm > /tmp/b.json   # read endpointErrors
-```
-
-**A clean type-check is not proof.** SQL identifier mistakes and bad joins only
-surface at runtime, because `zite.sql()` takes strings. Exercise the endpoints you
-touched against a real workspace and check the logs before calling it done.
+**A clean check is not proof.** SQL identifier mistakes and bad joins only
+surface at runtime, because `zite.sql()` takes strings. Exercise the server
+functions you touched against a real workspace and check the logs before calling
+it done.
 
 ## House rules for the code
 
@@ -60,12 +54,10 @@ These are load-bearing. See
 [Decisions worth knowing](README.md#decisions-worth-knowing-before-extending-it)
 for the why.
 
-- **Never trust an id for who is acting.** Endpoints resolve the actor from the
-  session, never from an id in the request.
-- **Re-validate input on the server.** Zite does not enforce an endpoint's
-  `inputSchema`.
-- **No `zod` in `packages/shared`.** The root has zod 4 and endpoints use the app's
-  zod 3; importing it there breaks one of them.
+- **Never trust an id for who is acting.** Server functions resolve the actor
+  from the session, never from an id in the request.
+- **Validate input on the server.** Every server function declares its input with
+  `.validator()`, using the `zod/v3` API of the installed zod 4.
 - **Foreign keys are text.** Cast the uuid side in joins
   (`a.id::text = b."aId"`), and remember unset text is `''`, never `NULL`, so
   `IS NULL` matches nothing.

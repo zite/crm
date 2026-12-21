@@ -1,6 +1,6 @@
 import { EnvelopeSimple, Phone, Plus, Trophy, UserPlus, Users } from '@phosphor-icons/react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -76,7 +76,7 @@ export function CompanyContactsPanel({ companyId, companyName }: { companyId: st
             <li key={contact.id} className="group flex items-center gap-3 px-3 py-2.5">
               <Avatar person={{ id: contact.id, name: contact.name, avatarUrl: contact.avatarUrl }} size="lg" />
               <div className="min-w-0 flex-1">
-                <button className="block max-w-full truncate text-ui font-medium text-ink hover:text-accent" onClick={() => navigate(`/contacts/${contact.id}`)}>
+                <button className="block max-w-full truncate text-ui font-medium text-ink hover:text-accent" onClick={() => navigate({ to: '/contacts/$id', params: { id: contact.id } })}>
                   {contact.name}
                 </button>
                 <div className="truncate text-meta text-ink-3">{[contact.title, contact.email].filter(Boolean).join(' · ') || 'No title'}</div>
@@ -177,7 +177,7 @@ export function RelatedDealsPanel({
             return (
               <li key={deal.id} className="flex items-center gap-3 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <button className="block max-w-full truncate text-ui font-medium text-ink hover:text-accent" onClick={() => navigate(`/deals/${deal.id}`)}>
+                  <button className="block max-w-full truncate text-ui font-medium text-ink hover:text-accent" onClick={() => navigate({ to: '/deals/$id', params: { id: deal.id } })}>
                     {deal.name}
                   </button>
                   <div className="flex min-w-0 items-center gap-1.5 truncate text-meta text-ink-3">

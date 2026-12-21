@@ -1,5 +1,5 @@
 import { CalendarBlank, CalendarX, User } from '@phosphor-icons/react';
-import { Link } from 'react-router-dom';
+import { Link } from '@tanstack/react-router';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -11,7 +11,7 @@ import { dateTime, time, timeAgo } from '../../lib/format';
 import { useWorkspace } from '../../lib/workspace';
 import { durationLabel } from './meetingHelpers';
 import { useBookings } from './queries';
-import type { ListBookingsOutputType } from 'zitejs/api';
+import type { ListBookingsOutputType } from '../../functions/listBookings.functions';
 
 type Booking = ListBookingsOutputType['bookings'][number];
 
@@ -112,7 +112,7 @@ function BookingRow({ booking }: { booking: Booking }) {
       <div className="shrink-0">
         {recordPath ? (
           <Button variant="ghost" size="sm" leading={<User size={15} />} asChild>
-            <Link to={recordPath}>{booking.contactId ? 'Contact' : 'Lead'}</Link>
+            <Link to={recordPath as never}>{booking.contactId ? 'Contact' : 'Lead'}</Link>
           </Button>
         ) : (
           <span className="text-meta text-ink-3">No record</span>

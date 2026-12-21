@@ -1,8 +1,9 @@
 import { CaretDown, CheckCircle, Warning } from '@phosphor-icons/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
-import { getPublicForm, submitForm, type GetPublicFormOutputType } from 'zitejs/api';
+import { useParams, useSearch } from '@tanstack/react-router';
+import { getPublicForm, type GetPublicFormOutputType } from '../functions/getPublicForm.functions';
+import { submitForm } from '../functions/submitForm.functions';
 import { useOrg } from '../lib/org';
 import { Button, Card, cn, Field, Input, Masthead, Notice, Page, Textarea } from '../ui/kit';
 
@@ -20,14 +21,14 @@ type FormField = PublicForm['fields'][number];
 type Values = Record<string, string | boolean>;
 
 export default function FormPage() {
-  const { slug = '' } = useParams();
-  const [params] = useSearchParams();
-  const embed = params.get('embed') === '1';
+  const { slug = '' } = useParams({ strict: false });
+  const params = useSearch({ from: '/_app/f/$slug' });
+  const embed = params.embed === '1';
   const org = useOrg();
 
   const query = useQuery({
     queryKey: ['public-form', slug],
-    queryFn: () => getPublicForm({ slug }),
+    queryFn: () => getPublicForm({ data: { slug } }),
     retry: 1,
   });
 
@@ -43,18 +44,18 @@ export default function FormPage() {
 
   const send = useMutation({
     mutationFn: () =>
-      submitForm({
+      submitForm({ data: {
         slug,
         answers: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== '' && v !== false)) as Record<string, string | boolean>,
         honeypot: honeypotRef.current?.value || undefined,
         utm: {
-          source: params.get('utm_source') ?? undefined,
-          medium: params.get('utm_medium') ?? undefined,
-          campaign: params.get('utm_campaign') ?? undefined,
+          source: params.utm_source ?? undefined,
+          medium: params.utm_medium ?? undefined,
+          campaign: params.utm_campaign ?? undefined,
         },
         pageUrl: window.location.href.slice(0, 500),
         referrer: document.referrer ? document.referrer.slice(0, 500) : undefined,
-      }),
+      } }),
     onSuccess: result => {
       if (!result.ok && result.fieldError) {
         setErrors({ [result.fieldError.key]: result.fieldError.message });

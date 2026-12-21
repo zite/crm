@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { DownloadSimple } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { exportRecords } from 'zitejs/api';
+import { exportRecords } from '../../functions/exportRecords.functions';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Checkbox, Segmented, Select, Switch } from '../../ui/Form';
@@ -38,7 +38,7 @@ export function ExportSection() {
 
   const run = useMutation({
     mutationFn: () =>
-      exportRecords({
+      exportRecords({ data: {
         scope,
         filters: {
           ...(ownerIds.length ? { ownerIds } : {}),
@@ -46,7 +46,7 @@ export function ExportSection() {
           ...(pipelineId && scope === 'Deals' ? { pipelineId } : {}),
           includeArchived,
         },
-      }),
+      } }),
     onSuccess: result => {
       download(result.fileName, result.csv);
       toast.success(`${plural(result.rowCount, 'row')} exported${result.truncated ? ' — the file was capped at 2,000 rows' : ''}`);

@@ -1,9 +1,9 @@
 import { ArrowsClockwise, Bookmarks, DownloadSimple, Plus, Prohibit, Receipt } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { voidQuote } from 'zitejs/api';
+import { voidQuote } from '../../functions/voidQuote.functions';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { EmptyState, ListSkeleton, PageHeader, StatStrip } from '../../ui/Layout';
@@ -15,7 +15,7 @@ import { Ledger, type Column } from '../../records/Ledger';
 import { SaveViewDialog } from '../../records/SaveViewDialog';
 import { FilterChips, ListToolbar } from '../../records/Toolbar';
 import { useListNav } from '../../records/useListNav';
-import { useListState } from '../../records/useListState';
+import { useListState, type ListState } from '../../records/useListState';
 import { useAppActions } from '../../lib/app-actions';
 import { downloadCsv } from '../../lib/csv';
 import { addDays } from '@project/shared/dates';
@@ -27,7 +27,7 @@ import { QuoteFilterMenu, quoteFilterChips, type QuoteUiFilters } from './QuoteF
 import { QuoteStatusBadge } from './quoteStatus';
 import { hasCents } from './lineItems';
 import { invalidateQuotes, useQuotes } from './queries';
-import type { ListQuotesInputType, ListQuotesOutputType } from 'zitejs/api';
+import type { ListQuotesInputType, ListQuotesOutputType } from '../../functions/listQuotes.functions';
 
 type Quote = ListQuotesOutputType['quotes'][number];
 type QuoteSort = NonNullable<ListQuotesInputType['sort']>;
@@ -42,40 +42,47 @@ const SORTS = [
   { value: 'status', label: 'Status' },
 ] as const;
 
+export const QUOTES_LIST: ListState<QuoteUiFilters, QuoteSort['key']> = {
+  layout: 'list',
+  sort: { key: 'createdAt', dir: 'desc' },
+  groupBy: null,
+  columns: null,
+  filters: {},
+  search: '',
+};
+
+/** What the list asks the server for; the route's loader asks the same. */
+export const quotesListInput = (state: ListState<QuoteUiFilters, QuoteSort['key']>) => ({
+  filters: {
+    status: state.filters.status as NonNullable<ListQuotesInputType['filters']>['status'],
+    ownerIds: state.filters.ownerIds,
+    companyId: state.filters.companyId,
+    expiringDays: state.filters.expiringSoon ? 7 : undefined,
+    search: state.search || undefined,
+  },
+  sort: state.sort,
+  limit: 500,
+});
+
 /** Quotes: a ledger of what has been offered, and where each one stands. */
 export function QuotesPage() {
   const ws = useWorkspace();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const actions = useAppActions();
-  const [params, setParams] = useSearchParams();
+  const params = useSearch({ from: '/_app/quotes/' });
+  const searchNavigate = useNavigate({ from: '/quotes/' });
+  const setParams = (search: typeof params, opts?: { replace?: boolean }) => searchNavigate({ search, replace: opts?.replace });
   const [saveOpen, setSaveOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   useDocumentTitle('Quotes', ws.settings.organizationName);
 
-  const viewId = params.get('view');
+  const viewId = (params.view ?? null);
   const savedView = viewId ? ws.views.find(v => v.id === viewId) ?? null : null;
 
-  const list = useListState<QuoteUiFilters, QuoteSort['key']>('quotes', {
-    layout: 'list',
-    sort: { key: 'createdAt', dir: 'desc' },
-    groupBy: null,
-    columns: null,
-    filters: {},
-    search: '',
-  });
+  const list = useListState('quotes', QUOTES_LIST);
 
-  const query = useQuotes({
-    filters: {
-      status: list.state.filters.status as NonNullable<ListQuotesInputType['filters']>['status'],
-      ownerIds: list.state.filters.ownerIds,
-      companyId: list.state.filters.companyId,
-      expiringDays: list.state.filters.expiringSoon ? 7 : undefined,
-      search: list.state.search || undefined,
-    },
-    sort: list.state.sort,
-    limit: 500,
-  });
+  const query = useQuotes(quotesListInput(list.state));
   const quotes = query.data?.quotes ?? [];
 
   const stats = useMemo(() => {
@@ -90,7 +97,7 @@ export function QuotesPage() {
   const nav = useListNav({
     items: quotes,
     getId: q => q.id,
-    onOpen: quote => navigate(`/quotes/${quote.id}`),
+    onOpen: quote => navigate({ to: '/quotes/$id', params: { id: quote.id } }),
     enabled: !actions.paletteOpen,
   });
 
@@ -169,7 +176,7 @@ export function QuotesPage() {
     });
     if (!ok) return;
     try {
-      const result = await voidQuote({ ids });
+      const result = await voidQuote({ data: { ids } });
       invalidateQuotes(qc);
       nav.clearSelection();
       if (result.failed.length) toast.error(result.failed[0].message);
@@ -303,7 +310,7 @@ export function QuotesPage() {
             getId={q => q.id}
             sort={list.state.sort}
             onSort={key => list.toggleSort(key as QuoteSort['key'])}
-            onRowClick={quote => navigate(`/quotes/${quote.id}`)}
+            onRowClick={quote => navigate({ to: '/quotes/$id', params: { id: quote.id } })}
             focusId={nav.focusId}
             selected={ws.can('quotes.manage') ? nav.selected : undefined}
             onToggleSelect={ws.can('quotes.manage') ? nav.toggleSelect : undefined}

@@ -1,6 +1,8 @@
 import { Warning } from '@phosphor-icons/react';
-import type { ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { checkIn } from '../functions/checkIn.functions';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/Layout';
 import { TooltipProvider } from '../ui/Tooltip';
@@ -58,15 +60,15 @@ function Shell({ children }: { children: ReactNode }) {
     d: () => openFact('close-date', 'due-date', 'expires'),
   });
   useSequenceHotkeys('g', {
-    h: () => navigate('/home'),
-    l: () => navigate('/leads'),
-    d: () => navigate('/deals'),
-    o: () => navigate('/companies'),
-    p: () => navigate('/contacts'),
-    t: () => navigate('/tasks'),
-    r: () => navigate('/reports'),
-    i: () => navigate('/inbox'),
-    s: () => navigate('/settings/general'),
+    h: () => navigate({ to: '/home' }),
+    l: () => navigate({ to: '/leads' }),
+    d: () => navigate({ to: '/deals' }),
+    o: () => navigate({ to: '/companies' }),
+    p: () => navigate({ to: '/contacts' }),
+    t: () => navigate({ to: '/tasks' }),
+    r: () => navigate({ to: '/reports' }),
+    i: () => navigate({ to: '/inbox' }),
+    s: () => navigate({ to: '/settings/$section', params: { section: 'general' } }),
   });
 
   return (
@@ -84,48 +86,56 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 /**
- * Loads the workspace, then renders the app. A fresh install opens straight
- * into it, empty: the sample data only loads when an admin asks for it from
- * Settings → Sample data.
+ * Renders the app around the workspace the layout's loader already fetched. A
+ * fresh install opens straight into it, empty: the sample data only loads when
+ * an admin asks for it from Settings → Sample data.
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const query = useWorkspaceQuery();
-
-  if (query.isPending) {
-    return (
-      <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-paper">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
-        <p className="text-ui text-ink-2">Loading…</p>
-      </div>
-    );
-  }
-
-  if (query.isError || !query.data) {
-    return (
-      <div className="flex h-dvh items-center justify-center bg-paper">
-        <EmptyState
-          icon={<Warning size={22} weight="duotone" />}
-          title="We couldn’t load your workspace"
-          actions={
-            <Button variant="primary" onClick={() => query.refetch()}>
-              Try again
-            </Button>
-          }
-        >
-          {(query.error as Error)?.message ?? 'Something went wrong on the way to the server.'}
-        </EmptyState>
-      </div>
-    );
-  }
-
+  const { data } = useWorkspaceQuery();
+  useCheckIn();
   return (
-    <WorkspaceProvider data={query.data}>
+    <WorkspaceProvider data={data}>
       <TooltipProvider>
         <AppActionsProvider>
           <Shell>{children}</Shell>
         </AppActionsProvider>
       </TooltipProvider>
     </WorkspaceProvider>
+  );
+}
+
+/**
+ * Once the app shows, records the visit and sets up a fresh install (your
+ * Members record, the settings, a starter pipeline). When that made anything,
+ * everything on screen loads again so it shows.
+ */
+function useCheckIn() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    checkIn({ data: {} })
+      .then(result => {
+        if (result.changed) void qc.invalidateQueries();
+      })
+      .catch(error => console.error('Check-in failed', error));
+  }, [qc]);
+}
+
+/** The whole app failed to load: shown in place of the shell. */
+export function WorkspaceError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  return (
+    <div className="flex h-dvh items-center justify-center bg-paper">
+      <EmptyState
+        icon={<Warning size={22} weight="duotone" />}
+        title="We couldn’t load your workspace"
+        actions={
+          <Button variant="primary" onClick={onRetry}>
+            Try again
+          </Button>
+        }
+      >
+        {(error as Error)?.message ?? 'Something went wrong on the way to the server.'}
+      </EmptyState>
+    </div>
   );
 }
 

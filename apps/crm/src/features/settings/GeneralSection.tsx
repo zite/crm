@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { ArrowSquareOut } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { updateOrgSettings } from 'zitejs/api';
+import { updateOrgSettings } from '../../functions/updateOrgSettings.functions';
 import { Input, Select, SwitchRow, Textarea } from '../../ui/Form';
 import { Button } from '../../ui/Button';
 import { CURRENCIES } from '@project/shared/constants';
@@ -15,7 +15,7 @@ import { Explainer, Group, ReadOnlyValue, SaveBar, SectionHead, SettingRow } fro
 import { MONTHS, timezonesWith } from './timezones';
 import { LoadSample, useLoadSample } from './SampleLoad';
 
-type SaveCurrency = NonNullable<Parameters<typeof updateOrgSettings>[0]['currency']>;
+type SaveCurrency = NonNullable<NonNullable<Parameters<typeof updateOrgSettings>[0]>['data']['currency']>;
 
 /**
  * The organization itself: its name, its face to buyers, and the money and
@@ -50,7 +50,7 @@ export function GeneralSection() {
   const validColor = /^#[0-9a-fA-F]{6}$/.test(form.brandColor);
 
   const save = useMutation({
-    mutationFn: (patch: Parameters<typeof updateOrgSettings>[0]) => updateOrgSettings(patch),
+    mutationFn: (patch: NonNullable<Parameters<typeof updateOrgSettings>[0]>['data']) => updateOrgSettings({ data: patch ?? {} }),
     onSuccess: () => {
       void invalidate();
       toast.success('Settings saved');
@@ -209,7 +209,7 @@ function LeadResponseRow() {
   const [hours, setHours] = useState(String(ws.settings.preferences.leadResponseHours));
   useEffect(() => setHours(String(ws.settings.preferences.leadResponseHours)), [ws.settings.preferences.leadResponseHours]);
   const save = useMutation({
-    mutationFn: (value: number) => updateOrgSettings({ preferences: { ...ws.settings.preferences, leadResponseHours: value } }),
+    mutationFn: (value: number) => updateOrgSettings({ data: { preferences: { ...ws.settings.preferences, leadResponseHours: value } } }),
     onSuccess: () => {
       void invalidate();
       toast.success('Lead response target saved');

@@ -1,8 +1,8 @@
 import { Copy, DotsThree, Lightning, Path, Pause, Play, Plus, Trash } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { getSequence } from 'zitejs/api';
+import { getSequence } from '../../functions/getSequence.functions';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -71,11 +71,11 @@ export function SequencesPage() {
     return { live: live.length, active: all.reduce((n, s) => n + s.active, 0), enrolled, replied, meetings };
   }, [query.data]);
 
-  const nav = useListNav({ items: sequences, getId: s => s.id, onOpen: s => navigate(`/outreach/sequences/${s.id}`), enabled: !actions.paletteOpen && !creating });
+  const nav = useListNav({ items: sequences, getId: s => s.id, onOpen: s => navigate({ to: '/outreach/sequences/$id', params: { id: s.id } }), enabled: !actions.paletteOpen && !creating });
 
   /** A copy starts paused, so nobody sends a half-edited cadence by accident. */
   const duplicate = async (sequence: SequenceRow) => {
-    const full = await getSequence({ id: sequence.id });
+    const full = await getSequence({ data: { id: sequence.id } });
     const copy = await save.mutateAsync({
       name: `${sequence.name} (copy)`.slice(0, 120),
       description: sequence.description,
@@ -85,7 +85,7 @@ export function SequencesPage() {
       settings: full.sequence.settings,
     });
     toast.success('Copied — it starts paused so you can edit it first');
-    navigate(`/outreach/sequences/${copy.id}`);
+    navigate({ to: '/outreach/sequences/$id', params: { id: copy.id } });
   };
 
   const setStatus = async (sequence: SequenceRow, status: 'Active' | 'Paused' | 'Archived') => {
@@ -255,7 +255,7 @@ export function SequencesPage() {
             getId={s => s.id}
             sort={list.state.sort}
             onSort={key => list.toggleSort(key)}
-            onRowClick={s => navigate(`/outreach/sequences/${s.id}`)}
+            onRowClick={s => navigate({ to: '/outreach/sequences/$id', params: { id: s.id } })}
             focusId={nav.focusId}
             rowMenu={s => (
               <Menu>
@@ -265,7 +265,7 @@ export function SequencesPage() {
                   </Button>
                 </MenuTrigger>
                 <MenuContent align="end">
-                  <MenuItem icon={<Lightning size={16} />} onSelect={() => navigate(`/outreach/sequences/${s.id}`)}>
+                  <MenuItem icon={<Lightning size={16} />} onSelect={() => navigate({ to: '/outreach/sequences/$id', params: { id: s.id } })}>
                     Open
                   </MenuItem>
                   {s.canManage && (

@@ -16,7 +16,7 @@ import {
   UserPlus,
 } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
-import type { ListNotificationsOutputType } from 'zitejs/api';
+import type { ListNotificationsOutputType } from '../../functions/listNotifications.functions';
 import type { Tone } from '../../ui/Chip';
 
 export type Notification = ListNotificationsOutputType['notifications'][number];
@@ -62,7 +62,7 @@ export function matchesFilter(notification: Notification, filter: InboxFilter) {
   return true;
 }
 
-/** Where a notification points. `link` is already a hash route ('/deals/<id>'). */
+/** Where a notification points. `link` is already an app path ('/deals/<id>'). */
 export function targetLabel(notification: Notification) {
   const type = notification.entityType;
   if (!notification.link) return null;

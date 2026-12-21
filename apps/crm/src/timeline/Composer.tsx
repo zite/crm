@@ -1,7 +1,7 @@
 import { CalendarBlank, EnvelopeSimple, NotePencil, Phone, Sparkle } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { aiNextSteps } from 'zitejs/api';
+import { aiNextSteps } from '../functions/aiNextSteps.functions';
 import { Checkbox } from '../ui/Form';
 import { errorMessage } from '../lib/errors';
 import { useTaskActions } from '../lib/mutations';
@@ -43,7 +43,7 @@ export function Composer({ links, onEmail, className, defaultMode = 'Note' }: { 
   const findNextSteps = async () => {
     setSuggesting(true);
     try {
-      const result = await aiNextSteps({ text: body, dealId: links.dealId ?? null });
+      const result = await aiNextSteps({ data: { text: body, dealId: links.dealId ?? null } });
       setSuggested(result.tasks.map(t => ({ ...t, keep: true })));
       if (!result.tasks.length) toast.message('Nothing in those notes looked like a follow-up');
     } catch (e) {

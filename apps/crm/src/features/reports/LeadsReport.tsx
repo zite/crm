@@ -13,7 +13,7 @@ import { BarList, ChartFrame, ChartTooltip, ResponsiveContainer, Tooltip, XAxis,
 import { useReportControls } from './controls';
 import { ReportTable, type ReportColumn } from './ReportTable';
 import { useLeadsReport } from './queries';
-import type { ReportLeadsOutputType } from 'zitejs/api';
+import type { ReportLeadsOutputType } from '../../functions/reportLeads.functions';
 
 type SourceRow = ReportLeadsOutputType['bySource'][number];
 

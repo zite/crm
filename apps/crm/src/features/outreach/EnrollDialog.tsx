@@ -1,7 +1,8 @@
 import { MagnifyingGlass, Plus, X } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { listContacts, type EnrollInSequenceOutputType } from 'zitejs/api';
+import { listContacts } from '../../functions/listContacts.functions';
+import { type EnrollInSequenceOutputType } from '../../functions/enrollInSequence.functions';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -63,7 +64,7 @@ export function EnrollDialog({
   // and who has opted out, so the dialog can say so before you enroll them.
   const hits = useQuery({
     queryKey: ['outreach', 'enroll-search', term],
-    queryFn: () => listContacts({ filters: { search: term.trim() }, limit: 8 }),
+    queryFn: () => listContacts({ data: { filters: { search: term.trim() }, limit: 8 } }),
     enabled: open && !fixedContacts && term.trim().length > 1,
     staleTime: 20_000,
     retry: false,

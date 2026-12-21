@@ -1,18 +1,9 @@
-import { useQuery, type QueryClient, type UseQueryOptions } from '@tanstack/react-query';
-import {
-  findDuplicates,
-  getCompany,
-  getContact,
-  listCompanies,
-  listContacts,
-  type FindDuplicatesOutputType,
-  type GetCompanyOutputType,
-  type GetContactOutputType,
-  type ListCompaniesInputType,
-  type ListCompaniesOutputType,
-  type ListContactsInputType,
-  type ListContactsOutputType,
-} from 'zitejs/api';
+import { queryOptions, useQuery, type QueryClient, type UseQueryOptions } from '@tanstack/react-query';
+import { findDuplicates, type FindDuplicatesOutputType } from '../../functions/findDuplicates.functions';
+import { getCompany, type GetCompanyOutputType } from '../../functions/getCompany.functions';
+import { getContact, type GetContactOutputType } from '../../functions/getContact.functions';
+import { listCompanies, type ListCompaniesInputType, type ListCompaniesOutputType } from '../../functions/listCompanies.functions';
+import { listContacts, type ListContactsInputType, type ListContactsOutputType } from '../../functions/listContacts.functions';
 import { invalidate } from '../../lib/queries';
 import { todayString } from '../../lib/format';
 
@@ -32,45 +23,48 @@ export const ck = {
   duplicates: (type: string, id?: string | null) => ['duplicates', type, id ?? ''] as const,
 };
 
-export function useCompanies(input: ListCompaniesInputType, options?: Partial<UseQueryOptions<ListCompaniesOutputType>>) {
+const notMissing = (count: number, error: unknown) => count < 2 && !/doesn’t exist|NOT_FOUND/i.test(String((error as Error)?.message));
+
+/* queryOptions factories, so a route's loader fetches exactly the key its page reads. */
+
+export const companiesQuery = (input: ListCompaniesInputType) => {
   const withToday = { today: todayString(), ...input };
-  return useQuery({ queryKey: ck.companies(withToday), queryFn: () => listCompanies(withToday), ...options });
+  return queryOptions({ queryKey: ck.companies(withToday), queryFn: () => listCompanies({ data: withToday }) });
+};
+
+export function useCompanies(input: ListCompaniesInputType, options?: Partial<UseQueryOptions<ListCompaniesOutputType>>) {
+  return useQuery({ ...companiesQuery(input), ...options } as UseQueryOptions<ListCompaniesOutputType>);
 }
+
+export const companyQuery = (id: string) =>
+  queryOptions({ queryKey: ck.company(id), queryFn: () => getCompany({ data: { id, today: todayString() } }), retry: notMissing });
 
 export function useCompany(id: string | null | undefined, options?: Partial<UseQueryOptions<GetCompanyOutputType>>) {
-  return useQuery({
-    queryKey: ck.company(id ?? ''),
-    queryFn: () => getCompany({ id: id as string, today: todayString() }),
-    enabled: Boolean(id),
-    retry: (count, error) => count < 2 && !/doesn’t exist|NOT_FOUND/i.test(String((error as Error)?.message)),
-    ...options,
-  });
+  return useQuery({ ...companyQuery(id ?? ''), enabled: Boolean(id), ...options } as UseQueryOptions<GetCompanyOutputType>);
 }
+
+export const contactsQuery = (input: ListContactsInputType) => {
+  const withToday = { today: todayString(), ...input };
+  return queryOptions({ queryKey: ck.contacts(withToday), queryFn: () => listContacts({ data: withToday }) });
+};
 
 export function useContacts(input: ListContactsInputType, options?: Partial<UseQueryOptions<ListContactsOutputType>>) {
-  const withToday = { today: todayString(), ...input };
-  return useQuery({ queryKey: ck.contacts(withToday), queryFn: () => listContacts(withToday), ...options });
+  return useQuery({ ...contactsQuery(input), ...options } as UseQueryOptions<ListContactsOutputType>);
 }
 
+export const contactQuery = (id: string) =>
+  queryOptions({ queryKey: ck.contact(id), queryFn: () => getContact({ data: { id, today: todayString() } }), retry: notMissing });
+
 export function useContact(id: string | null | undefined, options?: Partial<UseQueryOptions<GetContactOutputType>>) {
-  return useQuery({
-    queryKey: ck.contact(id ?? ''),
-    queryFn: () => getContact({ id: id as string, today: todayString() }),
-    enabled: Boolean(id),
-    retry: (count, error) => count < 2 && !/doesn’t exist|NOT_FOUND/i.test(String((error as Error)?.message)),
-    ...options,
-  });
+  return useQuery({ ...contactQuery(id ?? ''), enabled: Boolean(id), ...options } as UseQueryOptions<GetContactOutputType>);
 }
+
+export const duplicatesQuery = (type: 'company' | 'contact', id?: string | null) =>
+  queryOptions({ queryKey: ck.duplicates(type, id), queryFn: () => findDuplicates({ data: { type, id: id ?? undefined } }), staleTime: 60_000 });
 
 /** Duplicate groups; with an id, only the groups that record is in. */
 export function useDuplicates(type: 'company' | 'contact', id?: string | null, enabled = true, options?: Partial<UseQueryOptions<FindDuplicatesOutputType>>) {
-  return useQuery({
-    queryKey: ck.duplicates(type, id),
-    queryFn: () => findDuplicates({ type, id: id ?? undefined }),
-    enabled,
-    staleTime: 60_000,
-    ...options,
-  });
+  return useQuery({ ...duplicatesQuery(type, id), enabled, ...options } as UseQueryOptions<FindDuplicatesOutputType>);
 }
 
 /** Everything a write to a company can change. */

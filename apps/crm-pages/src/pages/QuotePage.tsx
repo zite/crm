@@ -1,8 +1,9 @@
 import { CheckCircle, Clock, Prohibit, XCircle } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
-import { getPublicQuote, respondToQuote, type GetPublicQuoteOutputType } from 'zitejs/api';
+import { useParams } from '@tanstack/react-router';
+import { getPublicQuote, type GetPublicQuoteOutputType } from '../functions/getPublicQuote.functions';
+import { respondToQuote } from '../functions/respondToQuote.functions';
 import { Button, Card, Field, Input, Loading, Masthead, Notice, Page, Textarea, cn } from '../ui/kit';
 import { longDate, money as formatMoney } from '../lib/format';
 import { useOrg } from '../lib/org';
@@ -17,7 +18,7 @@ const localDay = (iso: string | null | undefined) => (iso ? new Date(iso).toLoca
  * against the deal.
  */
 export default function QuotePage() {
-  const { token = '' } = useParams();
+  const { token = '' } = useParams({ strict: false });
   const org = useOrg();
   const qc = useQueryClient();
   const [panel, setPanel] = useState<'none' | 'accept' | 'decline'>('none');
@@ -25,7 +26,7 @@ export default function QuotePage() {
 
   const query = useQuery({
     queryKey: ['quote', token],
-    queryFn: () => getPublicQuote({ token }),
+    queryFn: () => getPublicQuote({ data: { token } }),
     enabled: token.length > 8,
     retry: false,
     refetchOnWindowFocus: false,
@@ -46,8 +47,8 @@ export default function QuotePage() {
   const cash = (n: number) => formatMoney(n, currency);
   const orgName = org.data?.organizationName ?? '';
 
-  const respond = async (input: Parameters<typeof respondToQuote>[0]) => {
-    const result = await respondToQuote(input);
+  const respond = async (input: NonNullable<Parameters<typeof respondToQuote>[0]>['data']) => {
+    const result = await respondToQuote({ data: input ?? {} });
     answered.current = result.status;
     setPanel('none');
     await qc.invalidateQueries({ queryKey: ['quote', token] });
@@ -193,7 +194,7 @@ function Decision({
   orgName: string;
   panel: 'none' | 'accept' | 'decline';
   setPanel: (p: 'none' | 'accept' | 'decline') => void;
-  respond: (input: Parameters<typeof respondToQuote>[0]) => Promise<{ status: string }>;
+  respond: (input: NonNullable<Parameters<typeof respondToQuote>[0]>['data']) => Promise<{ status: string }>;
 }) {
   if (quote.status === 'Accepted') {
     return (
@@ -283,9 +284,9 @@ function AcceptForm({
 }: {
   quote: Quote;
   onCancel: () => void;
-  respond: (input: Parameters<typeof respondToQuote>[0]) => Promise<{ status: string }>;
+  respond: (input: NonNullable<Parameters<typeof respondToQuote>[0]>['data']) => Promise<{ status: string }>;
 }) {
-  const { token = '' } = useParams();
+  const { token = '' } = useParams({ strict: false });
   const [name, setName] = useState('');
   const [title, setTitle] = useState('');
   const [email, setEmail] = useState('');
@@ -353,8 +354,8 @@ function AcceptForm({
   );
 }
 
-function DeclineForm({ onCancel, respond }: { onCancel: () => void; respond: (input: Parameters<typeof respondToQuote>[0]) => Promise<{ status: string }> }) {
-  const { token = '' } = useParams();
+function DeclineForm({ onCancel, respond }: { onCancel: () => void; respond: (input: NonNullable<Parameters<typeof respondToQuote>[0]>['data']) => Promise<{ status: string }> }) {
+  const { token = '' } = useParams({ strict: false });
   const [reason, setReason] = useState('');
   const [website, setWebsite] = useState('');
   const [error, setError] = useState<string | null>(null);

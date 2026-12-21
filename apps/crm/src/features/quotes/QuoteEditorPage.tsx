@@ -1,9 +1,14 @@
 import { ArrowLeft, ArrowSquareOut, CaretRight, Copy, DotsThree, DownloadSimple, Eye, FilePdf, PaperPlaneTilt, PencilSimple, Prohibit } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { duplicateQuote, getDeal, listLineItems, quotePdf, saveQuote, voidQuote } from 'zitejs/api';
+import { duplicateQuote } from '../../functions/duplicateQuote.functions';
+import { getDeal } from '../../functions/getDeal.functions';
+import { listLineItems } from '../../functions/listLineItems.functions';
+import { quotePdf } from '../../functions/quotePdf.functions';
+import { saveQuote } from '../../functions/saveQuote.functions';
+import { voidQuote } from '../../functions/voidQuote.functions';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Card, DetailLayout, EmptyState, FactRow, PageHeader, Section, Skeleton } from '../../ui/Layout';
@@ -47,12 +52,12 @@ const fingerprint = (d: Draft) =>
 /** `/quotes/new?deal=…` starts a draft from the deal's line items, then becomes a real quote. */
 function NewQuote() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const params = useSearch({ from: '/_app/quotes/$id' });
   const qc = useQueryClient();
   const started = useRef(false);
   const [error, setError] = useState<string | null>(null);
-  const dealId = params.get('deal');
-  const companyId = params.get('company');
+  const dealId = (params.deal ?? null);
+  const companyId = (params.company ?? null);
 
   useEffect(() => {
     if (started.current) return;
@@ -60,18 +65,18 @@ function NewQuote() {
     void (async () => {
       try {
         const [deal, items] = await Promise.all([
-          dealId ? getDeal({ id: dealId, today: todayString() }).catch(() => null) : Promise.resolve(null),
-          dealId ? listLineItems({ dealId }).catch(() => null) : Promise.resolve(null),
+          dealId ? getDeal({ data: { id: dealId, today: todayString() } }).catch(() => null) : Promise.resolve(null),
+          dealId ? listLineItems({ data: { dealId } }).catch(() => null) : Promise.resolve(null),
         ]);
-        const created = await saveQuote({
+        const created = await saveQuote({ data: {
           title: deal?.deal.name ?? 'New quote',
           dealId: dealId || null,
           companyId: companyId || deal?.deal.companyId || null,
           items: toPayload(fromLineItems(items?.items ?? [])),
           today: todayString(),
-        });
+        } });
         invalidateQuotes(qc, { dealId });
-        navigate(`/quotes/${created.id}`, { replace: true });
+        navigate({ to: '/quotes/$id', params: { id: created.id }, replace: true });
       } catch (e) {
         setError(errorMessage(e, 'Couldn’t start that quote'));
       }
@@ -80,7 +85,7 @@ function NewQuote() {
 
   if (error) {
     return (
-      <EmptyState icon={<FilePdf size={22} weight="duotone" />} title="That quote couldn’t be started" actions={<Button variant="primary" onClick={() => navigate('/quotes')}>Back to quotes</Button>}>
+      <EmptyState icon={<FilePdf size={22} weight="duotone" />} title="That quote couldn’t be started" actions={<Button variant="primary" onClick={() => navigate({ to: '/quotes' })}>Back to quotes</Button>}>
         {error}
       </EmptyState>
     );
@@ -95,7 +100,7 @@ function NewQuote() {
 }
 
 export function QuoteEditorPage() {
-  const { id = '' } = useParams();
+  const { id = '' } = useParams({ strict: false });
   if (id === 'new') return <NewQuote />;
   return <QuoteEditor id={id} />;
 }
@@ -144,7 +149,7 @@ function QuoteEditor({ id }: { id: string }) {
 
   const save = useMutation({
     mutationFn: (d: Draft) =>
-      saveQuote({
+      saveQuote({ data: {
         id,
         title: d.title,
         dealId: d.dealId,
@@ -157,7 +162,7 @@ function QuoteEditor({ id }: { id: string }) {
         terms: d.terms,
         buyerNote: d.buyerNote,
         today: todayString(),
-      }),
+      } }),
     onSuccess: () => {
       invalidateQuotes(qc, { quoteId: id, dealId: draft?.dealId ?? null });
       setShowErrors(false);
@@ -166,11 +171,11 @@ function QuoteEditor({ id }: { id: string }) {
   });
 
   const duplicate = useMutation({
-    mutationFn: () => duplicateQuote({ id, today: todayString() }),
+    mutationFn: () => duplicateQuote({ data: { id, today: todayString() } }),
     onSuccess: result => {
       invalidateQuotes(qc, { dealId: draft?.dealId ?? null });
       toast.success(`Copied into ${result.number}`);
-      navigate(`/quotes/${result.id}`);
+      navigate({ to: '/quotes/$id', params: { id: result.id } });
     },
     onError: error => toast.error(errorMessage(error, 'Couldn’t duplicate that quote')),
   });
@@ -179,7 +184,7 @@ function QuoteEditor({ id }: { id: string }) {
   // failed load would otherwise sit on the skeleton for good.
   if (isError || (!isPending && !data)) {
     return (
-      <EmptyState icon={<FilePdf size={22} weight="duotone" />} title="That quote isn’t here" actions={<Button variant="primary" onClick={() => navigate('/quotes')}>Back to quotes</Button>}>
+      <EmptyState icon={<FilePdf size={22} weight="duotone" />} title="That quote isn’t here" actions={<Button variant="primary" onClick={() => navigate({ to: '/quotes' })}>Back to quotes</Button>}>
         It may have been deleted, or the link is out of date.
       </EmptyState>
     );
@@ -227,7 +232,7 @@ function QuoteEditor({ id }: { id: string }) {
     setPdfPending(true);
     try {
       if (dirty && canEdit) await saveDraft(true);
-      const result = await quotePdf({ id, today: todayString() });
+      const result = await quotePdf({ data: { id, today: todayString() } });
       window.open(result.url, '_blank', 'noopener,noreferrer');
     } catch (e) {
       toast.error(errorMessage(e, 'Couldn’t render that PDF'));
@@ -245,7 +250,7 @@ function QuoteEditor({ id }: { id: string }) {
     });
     if (!ok) return;
     try {
-      await voidQuote({ ids: [id] });
+      await voidQuote({ data: { ids: [id] } });
       invalidateQuotes(qc, { quoteId: id, dealId: draft.dealId });
       toast.success(`${quote.number} voided`);
     } catch (e) {

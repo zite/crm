@@ -1,4 +1,4 @@
-import { ZiteError } from 'zitejs/backend';
+import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import type { DealType, ForecastCategory, StageKind } from '../constants';
 import { statusForStageKind } from '../deals';

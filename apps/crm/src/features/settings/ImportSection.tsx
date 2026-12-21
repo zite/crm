@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { importsQuery } from './queries';
 import { ArrowCounterClockwise, CheckCircle, FileArrowUp, UploadSimple, WarningCircle } from '@phosphor-icons/react';
 import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { importRecords, listImports, undoImport } from 'zitejs/api';
+import { importRecords } from '../../functions/importRecords.functions';
+import { undoImport } from '../../functions/undoImport.functions';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
 import { Field, Segmented, Select, Textarea } from '../../ui/Form';
@@ -62,7 +64,7 @@ export function ImportSection() {
   const canName = object === 'Companies' || object === 'Deals' ? mapped.has('name') : mapped.has('name') || mapped.has('firstName') || mapped.has('lastName') || mapped.has('email');
   const blocked = !sheet.rows.length || !canName || (missingRequired.length > 0 && !(mapped.has('name') || mapped.has('firstName')));
 
-  const history = useQuery({ queryKey: ['imports'], queryFn: () => listImports({}) });
+  const history = useQuery(importsQuery());
 
   const reset = () => {
     setCsv('');
@@ -72,7 +74,7 @@ export function ImportSection() {
   };
 
   const run = useMutation({
-    mutationFn: () => importRecords({ object, fileName: fileName || `${NOUN[object]}.csv`, csv, mapping: activeMapping, mode }),
+    mutationFn: () => importRecords({ data: { object, fileName: fileName || `${NOUN[object]}.csv`, csv, mapping: activeMapping, mode } }),
     onSuccess: result => {
       invalidateRoots(qc, 'imports', 'companies', 'contacts', 'deals', 'deal', 'leads', 'home', 'reports');
       void invalidateWorkspace();
@@ -83,7 +85,7 @@ export function ImportSection() {
   });
 
   const undo = useMutation({
-    mutationFn: (importId: string) => undoImport({ importId }),
+    mutationFn: (importId: string) => undoImport({ data: { importId } }),
     onSuccess: result => {
       invalidateRoots(qc, 'imports', 'companies', 'contacts', 'deals', 'deal', 'leads', 'home', 'reports');
       toast.success(result.kept ? `${plural(result.deleted, 'record')} removed, ${result.kept} kept because they’ve been worked since` : `${plural(result.deleted, 'record')} removed`);
@@ -92,7 +94,7 @@ export function ImportSection() {
   });
 
   const onUndo = async (entry: { id: string; fileName: string; createdCount: number }) => {
-    const check = await undoImport({ importId: entry.id, dryRun: true }).catch(() => null);
+    const check = await undoImport({ data: { importId: entry.id, dryRun: true } }).catch(() => null);
     if (!check) {
       toast.error('Couldn’t work out what that import created');
       return;

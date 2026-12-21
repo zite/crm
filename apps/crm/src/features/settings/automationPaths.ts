@@ -1,4 +1,4 @@
-/** The hash route a run log entry links back to, for the entity kinds a trigger can carry. */
+/** The route a run log entry links back to, for the entity kinds a trigger can carry. */
 export function entityPathFor(entityType: string | null | undefined, entityId: string | null | undefined) {
   if (!entityId) return null;
   switch (entityType) {

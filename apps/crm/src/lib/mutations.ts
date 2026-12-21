@@ -1,14 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-  createTask as createTaskApi,
-  deleteDeals as deleteDealsApi,
-  logActivity as logActivityApi,
-  updateDeals as updateDealsApi,
-  updateTasks as updateTasksApi,
-  type ListDealsOutputType,
-  type UpdateDealsInputType,
-} from 'zitejs/api';
+import { createTask as createTaskApi } from '../functions/createTask.functions';
+import { deleteDeals as deleteDealsApi } from '../functions/deleteDeals.functions';
+import { logActivity as logActivityApi } from '../functions/logActivity.functions';
+import { updateDeals as updateDealsApi, type UpdateDealsInputType } from '../functions/updateDeals.functions';
+import { updateTasks as updateTasksApi } from '../functions/updateTasks.functions';
+import { type ListDealsOutputType } from '../functions/listDeals.functions';
 import { errorMessage } from './errors';
 import { qk, invalidate, invalidateDeal } from './queries';
 import { todayString } from './format';
@@ -39,7 +36,7 @@ export function useDealActions() {
 
   const update = useMutation({
     mutationFn: (vars: { ids: string[]; patch: DealPatch; optimistic?: (deal: DealRow) => DealRow; quiet?: boolean }) =>
-      updateDealsApi({ ids: vars.ids, patch: vars.patch, today: todayString() }),
+      updateDealsApi({ data: { ids: vars.ids, patch: vars.patch, today: todayString() } }),
     onMutate: async vars => {
       if (!vars.optimistic) return {};
       await qc.cancelQueries({ queryKey: ['deals'] });
@@ -56,7 +53,7 @@ export function useDealActions() {
   });
 
   const remove = useMutation({
-    mutationFn: (ids: string[]) => deleteDealsApi({ ids }),
+    mutationFn: (ids: string[]) => deleteDealsApi({ data: { ids } }),
     onSuccess: result => toast.success(result.deleted === 1 ? 'Deal deleted' : `${result.deleted} deals deleted`),
     onError: error => toast.error(errorMessage(error, 'Couldn’t delete that deal')),
     onSettled: () => invalidateDeal(qc),
@@ -88,7 +85,7 @@ export function useTaskActions() {
   };
 
   const complete = useMutation({
-    mutationFn: (vars: { ids: string[]; done: boolean }) => updateTasksApi({ ids: vars.ids, patch: { status: vars.done ? 'Done' : 'Open' } }),
+    mutationFn: (vars: { ids: string[]; done: boolean }) => updateTasksApi({ data: { ids: vars.ids, patch: { status: vars.done ? 'Done' : 'Open' } } }),
     onMutate: async vars => {
       await qc.cancelQueries({ queryKey: ['tasks'] });
       const snapshots = qc.getQueriesData<{ tasks: Array<{ id: string; status: string; completedAt: string | null }> }>({ queryKey: ['tasks'] });
@@ -106,13 +103,13 @@ export function useTaskActions() {
   });
 
   const update = useMutation({
-    mutationFn: (vars: { ids: string[]; patch: Parameters<typeof updateTasksApi>[0]['patch'] }) => updateTasksApi(vars),
+    mutationFn: (vars: { ids: string[]; patch: NonNullable<Parameters<typeof updateTasksApi>[0]>['data']['patch'] }) => updateTasksApi({ data: vars ?? {} }),
     onError: error => toast.error(errorMessage(error, 'Couldn’t update that task')),
     onSettled: afterWrite,
   });
 
   const create = useMutation({
-    mutationFn: (vars: Parameters<typeof createTaskApi>[0]) => createTaskApi(vars),
+    mutationFn: (vars: NonNullable<Parameters<typeof createTaskApi>[0]>['data']) => createTaskApi({ data: vars ?? {} }),
     onError: error => toast.error(errorMessage(error, 'Couldn’t create that task')),
     onSettled: afterWrite,
   });
@@ -123,7 +120,7 @@ export function useTaskActions() {
 export function useLogActivity() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (vars: Parameters<typeof logActivityApi>[0]) => logActivityApi(vars),
+    mutationFn: (vars: NonNullable<Parameters<typeof logActivityApi>[0]>['data']) => logActivityApi({ data: vars ?? {} }),
     onError: error => toast.error(errorMessage(error, 'Couldn’t save that')),
     onSettled: () => invalidate(qc, 'timeline', 'deals', 'deal', 'tasks', 'home', 'companies', 'contacts', 'leads'),
   });

@@ -2,7 +2,8 @@ import { useMutation } from '@tanstack/react-query';
 import { Plus, UsersThree } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { deleteTeam, saveTeam } from 'zitejs/api';
+import { deleteTeam } from '../../functions/deleteTeam.functions';
+import { saveTeam } from '../../functions/saveTeam.functions';
 import { Avatar, AvatarStack } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Checkbox, Field, Input, Select, Textarea } from '../../ui/Form';
@@ -24,7 +25,7 @@ export function TeamsSection() {
   const [dialog, setDialog] = useState<{ team: Team | null } | null>(null);
 
   const save = useMutation({
-    mutationFn: (input: Parameters<typeof saveTeam>[0]) => saveTeam(input),
+    mutationFn: (input: NonNullable<Parameters<typeof saveTeam>[0]>['data']) => saveTeam({ data: input ?? {} }),
     onSuccess: result => {
       void invalidate();
       toast.success(result.created ? 'Team created' : 'Team saved');
@@ -34,7 +35,7 @@ export function TeamsSection() {
   });
 
   const remove = useMutation({
-    mutationFn: (teamId: string) => deleteTeam({ teamId }),
+    mutationFn: (teamId: string) => deleteTeam({ data: { teamId } }),
     onSuccess: result => {
       void invalidate();
       toast.success(result.membersFreed ? `Team deleted — ${result.membersFreed} ${result.membersFreed === 1 ? 'teammate is' : 'teammates are'} now on no team` : 'Team deleted');
@@ -112,7 +113,7 @@ export function TeamsSection() {
   );
 }
 
-function TeamDialog({ team, onClose, onSave, pending }: { team: Team | null; onClose: () => void; onSave: (input: Parameters<typeof saveTeam>[0]) => void; pending: boolean }) {
+function TeamDialog({ team, onClose, onSave, pending }: { team: Team | null; onClose: () => void; onSave: (input: NonNullable<Parameters<typeof saveTeam>[0]>['data']) => void; pending: boolean }) {
   const ws = useWorkspace();
   const [name, setName] = useState(team?.name ?? '');
   const [description, setDescription] = useState(team?.description ?? '');

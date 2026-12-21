@@ -1,14 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-  deleteBookingPage,
-  getBookingPage,
-  listBookingPages,
-  listBookings,
-  saveBookingPage,
-  type ListBookingsInputType,
-  type SaveBookingPageInputType,
-} from 'zitejs/api';
+import { deleteBookingPage } from '../../functions/deleteBookingPage.functions';
+import { getBookingPage } from '../../functions/getBookingPage.functions';
+import { listBookingPages } from '../../functions/listBookingPages.functions';
+import { listBookings, type ListBookingsInputType } from '../../functions/listBookings.functions';
+import { saveBookingPage, type SaveBookingPageInputType } from '../../functions/saveBookingPage.functions';
 import { errorMessage } from '../../lib/errors';
 
 /**
@@ -29,27 +25,33 @@ export function invalidateMeetings(qc: QueryClient, pageId?: string) {
   for (const root of ['timeline', 'tasks', 'home', 'notifications']) void qc.invalidateQueries({ queryKey: [root] });
 }
 
+export const bookingPagesQuery = () => queryOptions({ queryKey: meetingKeys.pages(), queryFn: () => listBookingPages({ data: {} }) });
+
 export function useBookingPages() {
-  return useQuery({ queryKey: meetingKeys.pages(), queryFn: () => listBookingPages({}) });
+  return useQuery(bookingPagesQuery());
 }
 
-export function useBookingPage(id: string | null | undefined) {
-  return useQuery({
-    queryKey: meetingKeys.page(id ?? ''),
-    queryFn: () => getBookingPage({ id: id as string }),
-    enabled: Boolean(id),
+export const bookingPageQuery = (id: string) =>
+  queryOptions({
+    queryKey: meetingKeys.page(id),
+    queryFn: () => getBookingPage({ data: { id } }),
     retry: (count, error) => count < 2 && !/doesn’t exist|NOT_FOUND/i.test(String((error as Error)?.message)),
   });
+
+export function useBookingPage(id: string | null | undefined) {
+  return useQuery({ ...bookingPageQuery(id ?? ''), enabled: Boolean(id) });
 }
 
+export const bookingsQuery = (input: ListBookingsInputType) => queryOptions({ queryKey: meetingKeys.bookings(input), queryFn: () => listBookings({ data: input }) });
+
 export function useBookings(input: ListBookingsInputType, enabled = true) {
-  return useQuery({ queryKey: meetingKeys.bookings(input), queryFn: () => listBookings(input), enabled });
+  return useQuery({ ...bookingsQuery(input), enabled });
 }
 
 export function useSaveBookingPage(options?: { onSaved?: (result: { id: string; slug: string; url: string; created: boolean }) => void }) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: SaveBookingPageInputType) => saveBookingPage(input),
+    mutationFn: (input: SaveBookingPageInputType) => saveBookingPage({ data: input ?? {} }),
     onSuccess: (result, input) => {
       invalidateMeetings(qc, input.id ?? result.id);
       options?.onSaved?.(result);
@@ -61,7 +63,7 @@ export function useSaveBookingPage(options?: { onSaved?: (result: { id: string; 
 export function useDeleteBookingPage() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { id: string; confirmUpcoming?: boolean }) => deleteBookingPage(input),
+    mutationFn: (input: { id: string; confirmUpcoming?: boolean }) => deleteBookingPage({ data: input ?? {} }),
     onSuccess: () => invalidateMeetings(qc),
   });
 }

@@ -1,6 +1,6 @@
 import { ArrowsClockwise, Broom, DownloadSimple, Kanban, Plus, Rows, Trash, Warning } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Badge, Count } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -15,7 +15,7 @@ import { Ledger, type Column } from '../../records/Ledger';
 import { SaveViewDialog } from '../../records/SaveViewDialog';
 import { FilterChips, ListToolbar } from '../../records/Toolbar';
 import { useListNav } from '../../records/useListNav';
-import { useListState } from '../../records/useListState';
+import { useListState, type ListState } from '../../records/useListState';
 import { useAppActions } from '../../lib/app-actions';
 import { downloadCsv } from '../../lib/csv';
 import { addDays } from '@project/shared/dates';
@@ -28,7 +28,7 @@ import { DealBoard } from './DealBoard';
 import { DealFilterMenu, dealFilterChips, type DealFilters } from './DealFilters';
 import { dealStalledDays, givenName, groupDeals, GROUP_OPTIONS, totalsFor, type Deal } from './dealHelpers';
 import { hasCents } from '../quotes/lineItems';
-import type { ListDealsInputType } from 'zitejs/api';
+import type { ListDealsInputType } from '../../functions/listDeals.functions';
 
 type DealSort = NonNullable<ListDealsInputType['sort']>;
 import { WonLostDialog } from './WonLostDialog';
@@ -44,33 +44,46 @@ const SORTS = [
   { value: 'company', label: 'Company' },
 ] as const;
 
+export const DEALS_LIST: ListState<DealFilters, DealSort['key']> = {
+  layout: 'board',
+  sort: { key: 'position', dir: 'asc' },
+  groupBy: 'stage',
+  columns: null,
+  filters: { status: ['Open'] },
+  search: '',
+};
+
+/** What the list asks the server for; the route's loader asks the same. */
+export function dealsListInput(state: ListState<DealFilters, DealSort['key']>, defaultPipelineId: string | undefined) {
+  return {
+    filters: { ...state.filters, pipelineId: state.filters.pipelineId ?? defaultPipelineId ?? '', search: state.search || undefined },
+    sort: state.layout === 'board' ? ({ key: 'position', dir: 'asc' } as DealSort) : state.sort,
+    limit: 1000,
+  };
+}
+
 /** Deals: the board by default, the ledger when you want to compare. */
 export function DealsPage() {
   const ws = useWorkspace();
   const navigate = useNavigate();
   const actions = useAppActions();
   const dealActions = useDealActions();
-  const [params, setParams] = useSearchParams();
+  const params = useSearch({ from: '/_app/deals/' });
+  const searchNavigate = useNavigate({ from: '/deals/' });
+  const setParams = (search: typeof params, opts?: { replace?: boolean }) => searchNavigate({ search, replace: opts?.replace });
   const [saveOpen, setSaveOpen] = useState(false);
   const [closing, setClosing] = useState<{ deals: Deal[]; outcome: 'Won' | 'Lost' } | null>(null);
   useDocumentTitle('Deals', ws.settings.organizationName);
 
-  const viewId = params.get('view');
+  const viewId = (params.view ?? null);
   const savedView = viewId ? ws.views.find(v => v.id === viewId) ?? null : null;
 
-  const list = useListState<DealFilters, DealSort['key']>('deals', {
-    layout: 'board',
-    sort: { key: 'position', dir: 'asc' },
-    groupBy: 'stage',
-    columns: null,
-    filters: { status: ['Open'] },
-    search: '',
-  });
+  const list = useListState('deals', DEALS_LIST);
 
   const pipelineId = list.state.filters.pipelineId ?? ws.defaultPipeline?.id ?? '';
 
   // Home links here with a reason: /deals?filter=stalled | noNextStep | closingSoon
-  const linkFilter = params.get('filter');
+  const linkFilter = (params.filter ?? null);
   useEffect(() => {
     if (!linkFilter) return;
     const today = todayString();
@@ -80,20 +93,9 @@ export function DealsPage() {
     else if (linkFilter === 'closingSoon') list.setFilters({ ...base, closeFrom: today, closeTo: addDays(today, 14) });
     else return;
     list.setLayout('list');
-    setParams(
-      current => {
-        const next = new URLSearchParams(current);
-        next.delete('filter');
-        return next;
-      },
-      { replace: true },
-    );
+    searchNavigate({ search: prev => ({ ...prev, filter: undefined }), replace: true });
   }, [linkFilter]);
-  const query = useDeals({
-    filters: { ...list.state.filters, pipelineId, search: list.state.search || undefined },
-    sort: list.state.layout === 'board' ? ({ key: 'position', dir: 'asc' } as DealSort) : list.state.sort,
-    limit: 1000,
-  });
+  const query = useDeals(dealsListInput(list.state, ws.defaultPipeline?.id));
   const deals = query.data?.deals ?? [];
   const totals = useMemo(() => totalsFor(deals.filter(d => d.status === 'Open')), [deals]);
   const attention = useMemo(
@@ -108,7 +110,7 @@ export function DealsPage() {
   const nav = useListNav({
     items: deals,
     getId: d => d.id,
-    onOpen: deal => navigate(`/deals/${deal.id}`),
+    onOpen: deal => navigate({ to: '/deals/$id', params: { id: deal.id } }),
     onPeek: deal => actions.openPeek({ type: 'deal', id: deal.id }),
     enabled: !actions.paletteOpen && !closing,
     // With a peek open, J/K walk the list *and* bring the sheet along.
@@ -383,7 +385,7 @@ export function DealsPage() {
               if (deal && (stage?.kind === 'Won' || stage?.kind === 'Lost')) setClosing({ deals: [deal], outcome: stage.kind });
               else dealActions.setStage([dealId], stageId, { position, status: 'Open' });
             }}
-            onOpen={deal => navigate(`/deals/${deal.id}`)}
+            onOpen={deal => navigate({ to: '/deals/$id', params: { id: deal.id } })}
             onPeek={deal => actions.openPeek({ type: 'deal', id: deal.id })}
           />
         ) : (
@@ -394,7 +396,7 @@ export function DealsPage() {
             sort={list.state.sort}
             onSort={key => list.toggleSort(key as DealSort['key'])}
             onRowClick={deal => actions.openPeek({ type: 'deal', id: deal.id })}
-            onRowDoubleClick={deal => navigate(`/deals/${deal.id}`)}
+            onRowDoubleClick={deal => navigate({ to: '/deals/$id', params: { id: deal.id } })}
             focusId={nav.focusId}
             selected={ws.can('records.edit') ? nav.selected : undefined}
             onToggleSelect={ws.can('records.edit') ? nav.toggleSelect : undefined}

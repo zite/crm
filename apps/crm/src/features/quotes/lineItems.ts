@@ -1,6 +1,8 @@
 import type { Billing } from '@project/shared/constants';
 import { lineTotal, quoteTotals, type LineInput } from '@project/shared/quotes';
-import type { ListLineItemsOutputType, ListProductsOutputType, GetQuoteOutputType } from 'zitejs/api';
+import type { ListLineItemsOutputType } from '../../functions/listLineItems.functions';
+import type { ListProductsOutputType } from '../../functions/listProducts.functions';
+import type { GetQuoteOutputType } from '../../functions/getQuote.functions';
 
 /**
  * Whether an amount really carries cents. Deal and quote figures are round

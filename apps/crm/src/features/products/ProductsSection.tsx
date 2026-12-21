@@ -2,7 +2,8 @@ import { Archive, ArrowCounterClockwise, DownloadSimple, Package, PencilSimple, 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { deleteProduct, saveProduct } from 'zitejs/api';
+import { deleteProduct } from '../../functions/deleteProduct.functions';
+import { saveProduct } from '../../functions/saveProduct.functions';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/Layout';
@@ -49,7 +50,7 @@ export function ProductsSection() {
 
   const setActive = async (product: Product, active: boolean) => {
     try {
-      await saveProduct({
+      await saveProduct({ data: {
         id: product.id,
         name: product.name,
         sku: product.sku,
@@ -58,7 +59,7 @@ export function ProductsSection() {
         billing: product.billing as Billing,
         category: product.category,
         active,
-      });
+      } });
       invalidateProducts(qc);
       toast.success(active ? `${product.name} is back in the price book` : `${product.name} archived`);
     } catch (e) {
@@ -77,7 +78,7 @@ export function ProductsSection() {
     });
     if (!ok) return;
     try {
-      const result = await deleteProduct({ id: product.id });
+      const result = await deleteProduct({ data: { id: product.id } });
       invalidateProducts(qc);
       toast.success(result.deleted ? `${product.name} deleted` : `${product.name} archived instead — it is already in use`);
     } catch (e) {

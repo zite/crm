@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from '@tanstack/react-router';
 import { Card } from '../../ui/Layout';
 import { Money } from '../../glyphs';
 import { percent } from '../../lib/format';

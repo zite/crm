@@ -1,9 +1,9 @@
 import { ArrowRight, Buildings, CheckCircle, Trophy, User } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { convertLead } from 'zitejs/api';
+import { convertLead } from '../../functions/convertLead.functions';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -97,7 +97,7 @@ export function ConvertLeadDialog({ open, onOpenChange, lead, onDone }: { open: 
     }
     try {
       const amountValue = amount.trim() ? Number(amount.replace(/[^0-9.]/g, '')) : null;
-      const result = await convertLead({
+      const result = await convertLead({ data: {
         leadId: lead.id,
         company:
           companyMode === 'existing'
@@ -111,13 +111,13 @@ export function ConvertLeadDialog({ open, onOpenChange, lead, onDone }: { open: 
           : { create: false },
         ownerId,
         today: todayString(),
-      });
+      } });
       invalidateLead(qc, lead.id);
       onOpenChange(false);
       const openWhatItBecame = result.dealId
-        ? { label: 'Open deal', onClick: () => navigate(`/deals/${result.dealId}`) }
+        ? { label: 'Open deal', onClick: () => navigate({ to: '/deals/$id', params: { id: result.dealId ?? '' } }) }
         : result.contactId
-          ? { label: 'Open contact', onClick: () => navigate(`/contacts/${result.contactId}`) }
+          ? { label: 'Open contact', onClick: () => navigate({ to: '/contacts/$id', params: { id: result.contactId ?? '' } }) }
           : undefined;
       if (result.alreadyConverted) {
         toast.message(`${lead.name} was already converted — nothing changed`, { action: openWhatItBecame });

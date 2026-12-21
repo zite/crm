@@ -1,6 +1,6 @@
 import { ArrowUUpLeft, ClockCounterClockwise, DownloadSimple, Funnel, MapPin, User, WarningCircle } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { addDays } from '@project/shared/dates';
 import type { ActivityKind } from '@project/shared/constants';
 import { Avatar } from '../../ui/Avatar';
@@ -49,23 +49,16 @@ const KIND_TABS: Array<{ value: 'all' | ActivityKind; label: string }> = [
   { value: 'Note', label: 'Notes' },
 ];
 
-/** What the team actually did — the Monday-morning read. */
-export function ActivityLogPage() {
-  const ws = useWorkspace();
-  const [params, setParams] = useSearchParams();
-  const [search, setSearch] = useState('');
-  const [ownerIds, setOwnerIds] = useState<string[]>([]);
-  const [window, setWindow] = useState<Window>('month');
-  const [hasOutcome, setHasOutcome] = useState(false);
-  const [related, setRelated] = useState<Related>('any');
-  const today = todayString();
-  useDocumentTitle('Activity log', ws.settings.organizationName);
+export const kindOf = (value: string | undefined) => (KIND_TABS.find(t => t.value === (value ?? null))?.value ?? 'all') as 'all' | ActivityKind;
 
-  const kind = (KIND_TABS.find(t => t.value === params.get('kind'))?.value ?? 'all') as 'all' | ActivityKind;
-  const setKind = (value: string) => setParams(value === 'all' ? {} : { kind: value }, { replace: true });
-
+/** The log's read; its route's loader asks the same, for the page's starting choices. */
+export function activityLogInput(
+  choice: { kind: 'all' | ActivityKind; ownerIds?: string[]; window?: Window; hasOutcome?: boolean; related?: Related; search?: string },
+  today: string,
+) {
+  const { kind, ownerIds = [], window = 'month', hasOutcome = false, related = 'any', search = '' } = choice;
   const days = WINDOWS.find(w => w.value === window)?.days ?? null;
-  const query = useActivities({
+  return {
     filters: {
       ...(kind === 'all' ? {} : { kinds: [kind] }),
       ...(ownerIds.length ? { ownerIds } : {}),
@@ -75,10 +68,30 @@ export function ActivityLogPage() {
       ...(related === 'any' ? {} : { relatedTo: related }),
       ...(search.trim() ? { search: search.trim() } : {}),
     },
-    sort: 'desc',
+    sort: 'desc' as const,
     limit: 300,
     today,
-  });
+  };
+}
+
+/** What the team actually did — the Monday-morning read. */
+export function ActivityLogPage() {
+  const ws = useWorkspace();
+  const params = useSearch({ from: '/_app/tasks/activity' });
+  const searchNavigate = useNavigate({ from: '/tasks/activity' });
+  const setParams = (search: typeof params, opts?: { replace?: boolean }) => searchNavigate({ search, replace: opts?.replace });
+  const [search, setSearch] = useState('');
+  const [ownerIds, setOwnerIds] = useState<string[]>([]);
+  const [window, setWindow] = useState<Window>('month');
+  const [hasOutcome, setHasOutcome] = useState(false);
+  const [related, setRelated] = useState<Related>('any');
+  const today = todayString();
+  useDocumentTitle('Activity log', ws.settings.organizationName);
+
+  const kind = kindOf(params.kind);
+  const setKind = (value: string) => setParams(value === 'all' ? {} : { kind: value }, { replace: true });
+
+  const query = useActivities(activityLogInput({ kind, ownerIds, window, hasOutcome, related, search }, today));
 
   const activities = query.data?.activities ?? [];
   const grouped = useMemo(() => groupByDay(activities), [activities]);

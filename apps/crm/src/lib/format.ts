@@ -1,3 +1,5 @@
+import { createIsomorphicFn } from '@tanstack/react-start';
+import { getCookie } from '@tanstack/react-start/server';
 import { periodLabel as sharedPeriodLabel, type PeriodKind } from '@project/shared/dates';
 
 /**
@@ -5,7 +7,34 @@ import { periodLabel as sharedPeriodLabel, type PeriodKind } from '@project/shar
  * from the browser's local day so a label never disagrees with a count.
  */
 
-export const todayString = () => new Date().toLocaleDateString('en-CA');
+/** The cookie the browser keeps its time zone in, so a loader on the server picks the same day the page will. */
+export const TIME_ZONE_COOKIE = 'crm.tz';
+
+const dayIn = (timeZone?: string) => {
+  try {
+    return new Date().toLocaleDateString('en-CA', timeZone ? { timeZone } : undefined);
+  } catch {
+    return new Date().toLocaleDateString('en-CA');
+  }
+};
+
+/**
+ * The browser's local day. On the server (a loader on the first page) it reads
+ * the browser's time zone from its cookie, so the day in a query's key matches
+ * the one the page asks for and the loaded data is used as it is.
+ */
+export const todayString = createIsomorphicFn()
+  .server(() => {
+    const zone = getCookie(TIME_ZONE_COOKIE);
+    return dayIn(zone ? decodeURIComponent(zone) : undefined);
+  })
+  .client(() => dayIn());
+
+/** Keeps the time-zone cookie current; call from an effect. */
+export function rememberTimeZone() {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (zone) document.cookie = `${TIME_ZONE_COOKIE}=${encodeURIComponent(zone)}; path=/; max-age=31536000; samesite=lax`;
+}
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

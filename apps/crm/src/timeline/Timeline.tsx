@@ -2,7 +2,9 @@ import { ArrowUUpLeft, CalendarBlank, Clock, DotsThree, MapPin, PushPin, Trash }
 import { Fragment, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { deleteActivity as deleteActivityApi, updateActivity as updateActivityApi, type GetTimelineOutputType } from 'zitejs/api';
+import { deleteActivity as deleteActivityApi } from '../functions/deleteActivity.functions';
+import { updateActivity as updateActivityApi } from '../functions/updateActivity.functions';
+import { type GetTimelineOutputType } from '../functions/getTimeline.functions';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Chip';
 import { Button } from '../ui/Button';
@@ -49,7 +51,7 @@ export function Timeline({ data, isLoading, emptyHint, className, onLoadMore, ha
     const ok = await confirm({ title: 'Delete this activity?', description: 'It disappears from the timeline for everyone.', confirmLabel: 'Delete', destructive: true });
     if (!ok) return;
     try {
-      await deleteActivityApi({ id: activity.id });
+      await deleteActivityApi({ data: { id: activity.id } });
       invalidate(qc, 'timeline', 'deals', 'deal');
       toast.success('Activity deleted');
     } catch (e) {
@@ -59,7 +61,7 @@ export function Timeline({ data, isLoading, emptyHint, className, onLoadMore, ha
 
   const togglePin = async (activity: Activity) => {
     try {
-      await updateActivityApi({ id: activity.id, pinned: !activity.pinned });
+      await updateActivityApi({ data: { id: activity.id, pinned: !activity.pinned } });
       invalidate(qc, 'timeline');
     } catch (e) {
       toast.error(errorMessage(e, 'Couldn’t pin that'));

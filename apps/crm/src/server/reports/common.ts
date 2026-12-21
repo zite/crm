@@ -1,8 +1,9 @@
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { zite } from 'zitejs/db';
-import { assertCan, getActor, type Actor } from '@project/shared/server/actor';
-import { getSettings, type OrgSettings } from '@project/shared/server/settings';
+import { assertCan, readActor, type Actor } from '@project/shared/server/actor';
+import { readSettings, type OrgSettings } from '@project/shared/server/settings';
 import { Params, num, str } from '@project/shared/server/sql';
+import { QUOTA_METRIC, reportMemberSchema, reportScopeOutput, reportScopeSchema } from './schemas';
 import { addMonths, periodEnd, periodLabel, periodStart, todayIn, type PeriodKind } from '@project/shared/dates';
 
 /**
@@ -18,29 +19,9 @@ import { addMonths, periodEnd, periodLabel, periodStart, todayIn, type PeriodKin
 const dayStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a YYYY-MM-DD date');
 const idStr = z.string().min(1).max(64);
 
-export const reportScopeSchema = z.object({
-  /** Month, Quarter or Year — quarters and years follow the fiscal year. */
-  period: z.enum(['Month', 'Quarter', 'Year']).default('Quarter'),
-  /** The first day of the period being looked at; defaults to the one containing today. */
-  periodStart: dayStr.optional(),
-  /** One pipeline, or every pipeline when absent. */
-  pipelineId: idStr.optional(),
-  teamId: idStr.optional(),
-  /** Member ids; 'none' matches records nobody owns. */
-  ownerIds: z.array(z.string().min(1).max(64)).max(60).optional(),
-  today: dayStr.optional(),
-});
 
 export type ReportScope = z.infer<typeof reportScopeSchema>;
 
-export const reportScopeOutput = z.object({
-  period: z.string(),
-  periodStart: z.string(),
-  periodEnd: z.string(),
-  periodLabel: z.string(),
-  today: z.string(),
-  currency: z.string(),
-});
 
 export type Resolved = {
   actor: Actor;
@@ -55,9 +36,9 @@ export type Resolved = {
 
 /** Who is asking, what they may see, and which window the numbers cover. */
 export async function resolveScope(scope: ReportScope, context: { user?: { email?: string | null } | null }): Promise<Resolved> {
-  const actor = await getActor(context);
+  const actor = await readActor(context);
   assertCan(actor, 'reports.view');
-  const settings = await getSettings();
+  const settings = await readSettings();
   const today = scope.today ?? todayIn(settings.timezone);
   const kind = scope.period as PeriodKind;
   // Snap whatever the client sent to a real period boundary, so a hand-typed
@@ -106,7 +87,6 @@ export const OPENED = `COALESCE(d."openedAt", d.created_at)`;
 
 /* ---------- Quotas ---------- */
 
-export const QUOTA_METRIC = z.enum(['Revenue', 'Deals Won', 'Meetings', 'Calls']);
 export type QuotaMetricValue = z.infer<typeof QUOTA_METRIC>;
 
 /**
@@ -154,15 +134,6 @@ export async function quotasFor(r: Resolved, metric: QuotaMetricValue, from = r.
 
 export type ReportMember = { id: string; name: string; email: string; role: string; teamId: string | null; color: string | null; avatarUrl: string | null };
 
-export const reportMemberSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.string(),
-  role: z.string(),
-  teamId: z.string().nullable(),
-  color: z.string().nullable(),
-  avatarUrl: z.string().nullable(),
-});
 
 /** The people a report has rows for: active teammates, narrowed by the control bar. */
 export async function membersInScope(scope: ReportScope): Promise<ReportMember[]> {
@@ -200,3 +171,5 @@ export const monthLabel = (month: string) => {
   const [y, m] = month.split('-');
   return `${names[Number(m) - 1] ?? ''} ${y.slice(2)}`;
 };
+
+export { QUOTA_METRIC, reportMemberSchema, reportScopeOutput, reportScopeSchema };

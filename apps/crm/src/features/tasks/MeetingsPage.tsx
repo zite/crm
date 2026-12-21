@@ -1,9 +1,9 @@
 import { ArrowSquareOut, CalendarBlank, CalendarPlus, CheckCircle, DotsThree, MapPin, Prohibit, UserMinus, WarningCircle } from '@phosphor-icons/react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { updateActivity } from 'zitejs/api';
+import { updateActivity } from '../../functions/updateActivity.functions';
 import { addDays } from '@project/shared/dates';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
@@ -22,7 +22,7 @@ import { invalidate } from '../../lib/queries';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { useWorkspace } from '../../lib/workspace';
 import { RelatedLink, pathFor, relatedOf } from './taskHelpers';
-import { OUTCOME_TONE, dayHeading, groupByDay, joinUrl, localDay, meetingMinutes, useActivities, type Meeting } from './meetingHelpers';
+import { OUTCOME_TONE, dayHeading, groupByDay, joinUrl, localDay, meetingMinutes, meetingsInput, useActivities, type Meeting } from './meetingHelpers';
 import { RescheduleMeetingDialog } from './RescheduleMeetingDialog';
 import { TasksNav } from './TasksNav';
 
@@ -37,34 +37,21 @@ export function MeetingsPage() {
   const ws = useWorkspace();
   const qc = useQueryClient();
   const actions = useAppActions();
-  const [params, setParams] = useSearchParams();
+  const params = useSearch({ from: '/_app/tasks/meetings' });
+  const searchNavigate = useNavigate({ from: '/tasks/meetings' });
+  const setParams = (search: typeof params, opts?: { replace?: boolean }) => searchNavigate({ search, replace: opts?.replace });
   const [rescheduling, setRescheduling] = useState<Meeting | null>(null);
   const [search, setSearch] = useState('');
   const today = todayString();
   useDocumentTitle('Meetings', ws.settings.organizationName);
 
-  const when = params.get('when') === 'past' ? 'past' : 'upcoming';
-  const scope = params.get('who') === 'team' ? 'team' : 'mine';
+  const when = (params.when ?? null) === 'past' ? 'past' : 'upcoming';
+  const scope = (params.who ?? null) === 'team' ? 'team' : 'mine';
   const setParam = (key: string, value: string, fallback: string) => {
-    const next = new URLSearchParams(params);
-    if (value === fallback) next.delete(key);
-    else next.set(key, value);
-    setParams(next, { replace: true });
+    searchNavigate({ search: prev => ({ ...prev, [key]: value === fallback ? undefined : value }), replace: true });
   };
 
-  const ownerIds = scope === 'mine' ? [ws.me.id] : undefined;
-  // A day either side of the window, because the server buckets on UTC days and we bucket on local ones.
-  const query = useActivities({
-    filters: {
-      kinds: ['Meeting'],
-      ...(ownerIds ? { ownerIds } : {}),
-      ...(when === 'upcoming' ? { from: addDays(today, -1) } : { to: addDays(today, 1) }),
-      ...(search.trim() ? { search: search.trim() } : {}),
-    },
-    sort: when === 'upcoming' ? 'asc' : 'desc',
-    limit: 300,
-    today,
-  });
+  const query = useActivities(meetingsInput(params, ws.me.id, today, search));
 
   const meetings = useMemo(() => {
     const rows = query.data?.activities ?? [];
@@ -76,7 +63,7 @@ export function MeetingsPage() {
 
   const setOutcome = async (meeting: Meeting, outcome: 'Completed' | 'No Show' | 'Canceled') => {
     try {
-      await updateActivity({ id: meeting.id, outcome });
+      await updateActivity({ data: { id: meeting.id, outcome } });
       invalidate(qc, 'timeline', 'home', 'deals', 'deal');
       toast.success(outcome === 'Completed' ? 'Logged as held' : outcome === 'No Show' ? 'Logged as a no show' : 'Logged as canceled');
     } catch (e) {
@@ -279,7 +266,7 @@ function MeetingRow({
                 Reschedule…
               </MenuItem>
               {related && (
-                <MenuItem icon={<ArrowSquareOut size={16} />} onSelect={() => navigate(pathFor(related))}>
+                <MenuItem icon={<ArrowSquareOut size={16} />} onSelect={() => navigate({ href: pathFor(related) })}>
                   Open the {related.kind}
                 </MenuItem>
               )}

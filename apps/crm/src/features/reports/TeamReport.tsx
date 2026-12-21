@@ -1,5 +1,5 @@
 import { Target } from '@phosphor-icons/react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
@@ -118,7 +118,7 @@ export function TeamReport() {
                                   row.wonDeals
                                     ? () => {
                                         pushDealFilters(wonFilters(data.scope.periodStart, data.scope.periodEnd, [row.memberId]));
-                                        navigate('/deals');
+                                        navigate({ to: '/deals' });
                                       }
                                     : undefined
                                 }

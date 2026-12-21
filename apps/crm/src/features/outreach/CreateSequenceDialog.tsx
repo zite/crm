@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { FormDialog } from '../../ui/Dialog';
 import { Field, Input, Textarea } from '../../ui/Form';
@@ -73,7 +73,7 @@ export function CreateSequenceDialog({ open, onOpenChange, defaults }: { open: b
     const result = await save.mutateAsync({ name: name.trim(), description: description.trim(), status: 'Paused', shared: true, steps, settings: DEFAULT_SETTINGS });
     onOpenChange(false);
     toast.success('Sequence created — it starts paused until you turn it on');
-    navigate(`/outreach/sequences/${result.id}`);
+    navigate({ to: '/outreach/sequences/$id', params: { id: result.id } });
   };
 
   return (

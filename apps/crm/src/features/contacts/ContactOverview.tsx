@@ -1,6 +1,6 @@
 import { ArrowRight, Warning } from '@phosphor-icons/react';
-import { Link, useNavigate } from 'react-router-dom';
-import type { GetContactOutputType } from 'zitejs/api';
+import { Link, useNavigate } from '@tanstack/react-router';
+import type { GetContactOutputType } from '../../functions/getContact.functions';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Card, Section } from '../../ui/Layout';
@@ -36,10 +36,10 @@ export function ContactOverview({ data }: { data: GetContactOutputType }) {
           label="Open pipeline"
           value={<Money value={data.figures.openPipeline} compact />}
           hint={plural(data.figures.openDeals, 'deal they are on', 'deals they are on')}
-          onClick={() => navigate(`/contacts/${contact.id}/deals`)}
+          onClick={() => navigate({ to: '/contacts/$id/$tab', params: { id: contact.id, tab: 'deals' } })}
         />
         <Figure label="Won with them" value={<Money value={data.figures.wonRevenue} compact />} hint={data.figures.wonDeals ? plural(data.figures.wonDeals, 'deal') : 'Nothing closed won yet'} />
-        <Figure label="Activity" value={data.counts.activities} hint="Calls, emails, meetings and notes" onClick={() => navigate(`/contacts/${contact.id}/activity`)} />
+        <Figure label="Activity" value={data.counts.activities} hint="Calls, emails, meetings and notes" onClick={() => navigate({ to: '/contacts/$id/$tab', params: { id: contact.id, tab: 'activity' } })} />
       </div>
 
       <Section title="Next step">
@@ -95,7 +95,7 @@ export function ContactOverview({ data }: { data: GetContactOutputType }) {
             {data.colleagues.map(person => (
               <li key={person.id}>
                 <Link
-                  to={`/contacts/${person.id}`}
+                  to="/contacts/$id" params={{ id: person.id }}
                   className="flex items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5 text-ui text-ink transition-colors hover:bg-hover"
                 >
                   <Avatar person={{ id: person.id, name: person.name, avatarUrl: person.avatarUrl }} size="sm" />
@@ -111,7 +111,7 @@ export function ContactOverview({ data }: { data: GetContactOutputType }) {
       <Section
         title="Recent activity"
         action={
-          <Button variant="ghost" size="xs" trailing={<ArrowRight size={13} />} onClick={() => navigate(`/contacts/${contact.id}/activity`)}>
+          <Button variant="ghost" size="xs" trailing={<ArrowRight size={13} />} onClick={() => navigate({ to: '/contacts/$id/$tab', params: { id: contact.id, tab: 'activity' } })}>
             All activity
           </Button>
         }

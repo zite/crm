@@ -1,4 +1,4 @@
-import { ZiteError } from 'zitejs/backend';
+import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import type { EntityType } from '../constants';
 import { ref, str, withRetry } from './sql';

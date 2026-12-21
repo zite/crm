@@ -1,4 +1,4 @@
-import type { ListDealsOutputType } from 'zitejs/api';
+import type { ListDealsOutputType } from '../../functions/listDeals.functions';
 import { stalledBy } from '@project/shared/deals';
 import type { WorkspaceApi } from '../../lib/workspace';
 import { todayString } from '../../lib/format';

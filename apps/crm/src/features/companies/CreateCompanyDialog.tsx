@@ -2,8 +2,8 @@ import { Warning } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { useNavigate } from 'react-router-dom';
-import { createCompany } from 'zitejs/api';
+import { useNavigate } from '@tanstack/react-router';
+import { createCompany } from '../../functions/createCompany.functions';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { FormDialog } from '../../ui/Dialog';
@@ -62,7 +62,7 @@ export default function CreateCompanyDialog({ open, onOpenChange, defaults }: { 
     setError(null);
     try {
       const employeeCount = employees.trim() ? Math.round(Number(employees.replace(/[^0-9]/g, ''))) : null;
-      const result = await createCompany({
+      const result = await createCompany({ data: {
         name: name.trim(),
         domain: domain.trim() || null,
         website: domain.trim() || null,
@@ -75,10 +75,10 @@ export default function CreateCompanyDialog({ open, onOpenChange, defaults }: { 
         parentCompanyId: parent?.id ?? null,
         description: description.trim() || null,
         failOnDuplicate: !force,
-      });
+      } });
       invalidateCompany(qc);
       onOpenChange(false);
-      toast.success('Company added', { action: { label: 'Open', onClick: () => navigate(`/companies/${result.id}`) } });
+      toast.success('Company added', { action: { label: 'Open', onClick: () => navigate({ to: '/companies/$id', params: { id: result.id } }) } });
     } catch (e) {
       const message = errorMessage(e, 'Couldn’t add that company');
       if (/already uses/i.test(message)) setDuplicate({ id: '', message });

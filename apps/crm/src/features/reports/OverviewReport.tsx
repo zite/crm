@@ -1,5 +1,5 @@
 import { Bar, BarChart, Cell } from 'recharts';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { Badge } from '../../ui/Chip';
 import { Card, PageBody, Skeleton } from '../../ui/Layout';
 import { ProgressBar } from '../../ui/Progress';
@@ -29,7 +29,7 @@ export function OverviewReport() {
 
   const openDeals = (filters: Parameters<typeof pushDealFilters>[0]) => {
     pushDealFilters(filters);
-    navigate('/deals');
+    navigate({ to: '/deals' });
   };
 
   const summary = data?.summary;
@@ -141,7 +141,7 @@ export function OverviewReport() {
                   <p className="mt-4 text-body text-ink-2">
                     No quota is set for {data.scope.periodLabel}.{' '}
                     {ws.can('quotas.manage') ? (
-                      <button type="button" className="text-accent underline decoration-accent/40 underline-offset-[3px] hover:decoration-accent" onClick={() => navigate('/reports/team')}>
+                      <button type="button" className="text-accent underline decoration-accent/40 underline-offset-[3px] hover:decoration-accent" onClick={() => navigate({ to: '/reports/team' })}>
                         Set one on Team & quotas
                       </button>
                     ) : (

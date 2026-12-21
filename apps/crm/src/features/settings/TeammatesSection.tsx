@@ -2,7 +2,9 @@ import { useMutation } from '@tanstack/react-query';
 import { Check, Minus, UserPlus } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { deactivateMember, saveMember, updateOrgSettings } from 'zitejs/api';
+import { deactivateMember } from '../../functions/deactivateMember.functions';
+import { saveMember } from '../../functions/saveMember.functions';
+import { updateOrgSettings } from '../../functions/updateOrgSettings.functions';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -52,7 +54,7 @@ export function TeammatesSection() {
   const deactivated = ws.members.filter(m => m.status === 'Deactivated');
 
   const save = useMutation({
-    mutationFn: (input: Parameters<typeof saveMember>[0]) => saveMember(input),
+    mutationFn: (input: NonNullable<Parameters<typeof saveMember>[0]>['data']) => saveMember({ data: input ?? {} }),
     onSuccess: result => {
       void invalidate();
       toast.success(result.invited ? `${result.name} has been invited` : 'Teammate saved');
@@ -62,7 +64,7 @@ export function TeammatesSection() {
   });
 
   const setActive = useMutation({
-    mutationFn: (vars: { memberId: string; active: boolean }) => deactivateMember(vars),
+    mutationFn: (vars: { memberId: string; active: boolean }) => deactivateMember({ data: vars ?? {} }),
     onSuccess: result => {
       void invalidate();
       if (result.status === 'Deactivated') {
@@ -73,7 +75,7 @@ export function TeammatesSection() {
   });
 
   const defaultRole = useMutation({
-    mutationFn: (role: Role) => updateOrgSettings({ defaultRole: role }),
+    mutationFn: (role: Role) => updateOrgSettings({ data: { defaultRole: role } }),
     onSuccess: () => {
       void invalidate();
       toast.success('Default role saved');
@@ -232,7 +234,7 @@ function CapabilityMatrix() {
   );
 }
 
-function MemberDialog({ member, onClose, onSave, pending }: { member: Member | null; onClose: () => void; onSave: (input: Parameters<typeof saveMember>[0]) => void; pending: boolean }) {
+function MemberDialog({ member, onClose, onSave, pending }: { member: Member | null; onClose: () => void; onSave: (input: NonNullable<Parameters<typeof saveMember>[0]>['data']) => void; pending: boolean }) {
   const ws = useWorkspace();
   const [email, setEmail] = useState(member?.email ?? '');
   const [name, setName] = useState(member?.name ?? '');

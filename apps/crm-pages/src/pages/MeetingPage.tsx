@@ -1,8 +1,10 @@
 import { ArrowLeft, CalendarCheck, CaretLeft, CaretRight, Check, Clock, Globe, MapPin, Phone, VideoCamera } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
-import { bookMeeting, getAvailability, getMeetingPage, type GetMeetingPageOutputType } from 'zitejs/api';
+import { useParams } from '@tanstack/react-router';
+import { getAvailability } from '../functions/getAvailability.functions';
+import { getMeetingPage, type GetMeetingPageOutputType } from '../functions/getMeetingPage.functions';
+import { bookMeeting } from '../functions/bookMeeting.functions';
 import { COMMON_TIMEZONES, describeSlot, zoneAbbreviation, zoneCity } from '@project/shared/availability';
 import { addDays, isValidTimezone, startOfMonth, todayIn, zonedParts } from '@project/shared/dates';
 import { Button, Card, Field, Input, Loading, Masthead, Notice, Page, Textarea, cn } from '../ui/kit';
@@ -26,7 +28,7 @@ import { EMAIL_RE } from '../lib/format';
 type MeetingPageData = GetMeetingPageOutputType;
 
 export default function MeetingPage() {
-  const { slug = '' } = useParams();
+  const { slug = '' } = useParams({ strict: false });
   const org = useOrg();
   const [timezone, setTimezone] = useState(() => guessTimezone());
   const [month, setMonth] = useState(() => startOfMonth(todayIn(guessTimezone())));
@@ -36,14 +38,14 @@ export default function MeetingPage() {
 
   const page = useQuery({
     queryKey: ['meeting', slug],
-    queryFn: () => getMeetingPage({ slug }),
+    queryFn: () => getMeetingPage({ data: { slug } }),
     retry: (count, error) => count < 2 && !/doesn’t exist|isn’t taking|NOT_FOUND/i.test(String((error as Error)?.message)),
   });
 
   const monthEnd = useMemo(() => addDays(nextMonth(month), -1), [month]);
   const availability = useQuery({
     queryKey: ['availability', slug, timezone, month],
-    queryFn: () => getAvailability({ slug, timezone, from: month, to: monthEnd }),
+    queryFn: () => getAvailability({ data: { slug, timezone, from: month, to: monthEnd } }),
     enabled: Boolean(page.data),
   });
 
@@ -58,7 +60,7 @@ export default function MeetingPage() {
   }, [days, day, bySlotDay]);
 
   const book = useMutation({
-    mutationFn: bookMeeting,
+    mutationFn: (variables: Parameters<typeof bookMeeting>[0]['data']) => bookMeeting({ data: variables }),
     onSuccess: result => {
       setBooked(result);
       window.scrollTo({ top: 0, behavior: 'smooth' });

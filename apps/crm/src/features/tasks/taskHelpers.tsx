@@ -1,6 +1,6 @@
 import { Check } from '@phosphor-icons/react';
-import { Link } from 'react-router-dom';
-import type { ListTasksOutputType } from 'zitejs/api';
+import { Link } from '@tanstack/react-router';
+import type { ListTasksOutputType } from '../../functions/listTasks.functions';
 import { cn } from '../../ui/cn';
 import { RecordIcon, TaskTypeGlyph } from '../../glyphs';
 import { DUE_TONE, dueLabel, dueState, todayString } from '../../lib/format';
@@ -40,7 +40,7 @@ export function RelatedLink({ related, className }: { related: Related | null; c
   if (!related) return <span className={cn('text-ink-3', className)}>—</span>;
   return (
     <Link
-      to={pathFor(related)}
+      to={pathFor(related) as never}
       onClick={e => e.stopPropagation()}
       className={cn('inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-sm px-1 py-0.5 -mx-1 text-ink-2 hover:bg-hover hover:text-ink', className)}
       title={related.name}

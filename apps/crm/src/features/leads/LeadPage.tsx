@@ -1,6 +1,6 @@
 import { ArrowLeft, DotsThree, PencilSimple, Trash, UserCircle } from '@phosphor-icons/react';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
 import { Card, DetailLayout, EmptyState, PageHeader, Skeleton } from '../../ui/Layout';
@@ -16,33 +16,24 @@ import { useLead, useLeadActions } from './leadData';
 
 /** One lead, full page: header with score and status, main column, properties rail. */
 export function LeadPage() {
-  const { id = '' } = useParams();
+  const { id = '' } = useParams({ strict: false });
   const ws = useWorkspace();
   const navigate = useNavigate();
   const actions = useAppActions();
   const leadActions = useLeadActions();
-  const { data, isPending, isError } = useLead(id);
+  const { data, isError } = useLead(id);
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
   useDocumentTitle(data?.lead.name ?? 'Lead', ws.settings.organizationName);
 
-  if (isPending) {
-    return (
-      <div className="flex flex-col gap-4 px-5 py-8 sm:px-8">
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-9 w-2/3" />
-        <Skeleton className="h-40 w-full" />
-      </div>
-    );
-  }
-
+  // The route's loader fetched it, so it is here or it failed.
   if (isError || !data) {
     return (
       <EmptyState
         icon={<UserCircle size={22} weight="duotone" />}
         title="That lead isn’t here"
         actions={
-          <Button variant="primary" onClick={() => navigate('/leads')}>
+          <Button variant="primary" onClick={() => navigate({ to: '/leads' })}>
             Back to leads
           </Button>
         }
@@ -149,7 +140,7 @@ export function LeadPage() {
                       destructive: true,
                     });
                     if (!ok) return;
-                    leadActions.remove.mutate([lead.id], { onSuccess: () => navigate('/leads') });
+                    leadActions.remove.mutate([lead.id], { onSuccess: () => navigate({ to: '/leads' }) });
                   }}
                 >
                   Delete lead

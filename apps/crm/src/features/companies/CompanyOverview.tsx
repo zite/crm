@@ -1,6 +1,6 @@
 import { ArrowRight, Warning } from '@phosphor-icons/react';
-import { Link, useNavigate } from 'react-router-dom';
-import type { GetCompanyOutputType } from 'zitejs/api';
+import { Link, useNavigate } from '@tanstack/react-router';
+import type { GetCompanyOutputType } from '../../functions/getCompany.functions';
 import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Chip';
 import { Button } from '../../ui/Button';
@@ -38,9 +38,9 @@ export function CompanyOverview({ data }: { data: GetCompanyOutputType }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-3 sm:grid-cols-3">
-        <Figure label="Open pipeline" value={<Money value={data.figures.openPipeline} compact />} hint={`${plural(data.figures.openDeals, 'open deal')} · ${ws.money(data.figures.weightedPipeline, { compact: true })} weighted`} onClick={() => navigate(`/companies/${company.id}/deals`)} />
+        <Figure label="Open pipeline" value={<Money value={data.figures.openPipeline} compact />} hint={`${plural(data.figures.openDeals, 'open deal')} · ${ws.money(data.figures.weightedPipeline, { compact: true })} weighted`} onClick={() => navigate({ to: '/companies/$id/$tab', params: { id: company.id, tab: 'deals' } })} />
         <Figure label="Won revenue" value={<Money value={data.figures.wonRevenue} compact />} hint={data.figures.wonDeals ? `${plural(data.figures.wonDeals, 'deal')} won${data.figures.lostDeals ? `, ${data.figures.lostDeals} lost` : ''}` : 'Nothing closed won yet'} />
-        <Figure label="People" value={data.counts.contacts} hint={data.counts.contacts ? 'Contacts at this company' : 'Nobody added yet'} onClick={() => navigate(`/companies/${company.id}/contacts`)} />
+        <Figure label="People" value={data.counts.contacts} hint={data.counts.contacts ? 'Contacts at this company' : 'Nobody added yet'} onClick={() => navigate({ to: '/companies/$id/$tab', params: { id: company.id, tab: 'contacts' } })} />
       </div>
 
       <Section title="Next step">
@@ -93,7 +93,7 @@ export function CompanyOverview({ data }: { data: GetCompanyOutputType }) {
               <li className="flex items-center gap-3 px-3 py-2.5">
                 <CompanyMark name={data.parent.name} id={data.parent.id} logoUrl={data.parent.logoUrl} size="md" />
                 <div className="min-w-0 flex-1">
-                  <Link to={`/companies/${data.parent.id}`} className="block truncate text-ui font-medium text-ink hover:text-accent">
+                  <Link to="/companies/$id" params={{ id: data.parent.id }} className="block truncate text-ui font-medium text-ink hover:text-accent">
                     {data.parent.name}
                   </Link>
                   <div className="truncate text-meta text-ink-3">Parent company{data.parent.domain ? ` · ${data.parent.domain}` : ''}</div>
@@ -105,7 +105,7 @@ export function CompanyOverview({ data }: { data: GetCompanyOutputType }) {
               <li key={child.id} className="flex items-center gap-3 px-3 py-2.5">
                 <CompanyMark name={child.name} id={child.id} logoUrl={child.logoUrl} size="md" />
                 <div className="min-w-0 flex-1">
-                  <Link to={`/companies/${child.id}`} className="block truncate text-ui font-medium text-ink hover:text-accent">
+                  <Link to="/companies/$id" params={{ id: child.id }} className="block truncate text-ui font-medium text-ink hover:text-accent">
                     {child.name}
                   </Link>
                   <div className="truncate text-meta text-ink-3">
@@ -122,7 +122,7 @@ export function CompanyOverview({ data }: { data: GetCompanyOutputType }) {
       <Section
         title="Recent activity"
         action={
-          <Button variant="ghost" size="xs" trailing={<ArrowRight size={13} />} onClick={() => navigate(`/companies/${company.id}/activity`)}>
+          <Button variant="ghost" size="xs" trailing={<ArrowRight size={13} />} onClick={() => navigate({ to: '/companies/$id/$tab', params: { id: company.id, tab: 'activity' } })}>
             All activity
           </Button>
         }

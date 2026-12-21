@@ -1,16 +1,10 @@
 import { Lock } from '@phosphor-icons/react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Outlet } from '@tanstack/react-router';
 import { EmptyState, PageHeader } from '../../ui/Layout';
 import { Tabs } from '../../ui/Tabs';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { useWorkspace } from '../../lib/workspace';
 import { ReportControlsProvider } from './controls';
-import { OverviewReport } from './OverviewReport';
-import { PipelineReport } from './PipelineReport';
-import { ForecastReport } from './ForecastReport';
-import { ActivityReport } from './ActivityReport';
-import { LeadsReport } from './LeadsReport';
-import { TeamReport } from './TeamReport';
 
 /**
  * Reports: six views of the same question — how is the quarter going? One
@@ -19,7 +13,7 @@ import { TeamReport } from './TeamReport';
  *
  * Mounted at `/reports/*`, so the nested routes below own the rest of the path.
  */
-const TABS = [
+const TABS: { value: string; label: string; to: string; end?: boolean }[] = [
   { value: 'overview', label: 'Overview', to: '/reports', end: true },
   { value: 'pipeline', label: 'Pipeline', to: '/reports/pipeline' },
   { value: 'forecast', label: 'Forecast', to: '/reports/forecast' },
@@ -50,15 +44,7 @@ export function ReportsPage() {
           description="How the quarter is going — the pipeline behind it, and who is carrying it."
           tabs={<Tabs items={TABS} />}
         />
-        <Routes>
-          <Route index element={<OverviewReport />} />
-          <Route path="pipeline" element={<PipelineReport />} />
-          <Route path="forecast" element={<ForecastReport />} />
-          <Route path="activity" element={<ActivityReport />} />
-          <Route path="leads" element={<LeadsReport />} />
-          <Route path="team" element={<TeamReport />} />
-          <Route path="*" element={<Navigate to="/reports" replace />} />
-        </Routes>
+        <Outlet />
       </div>
     </ReportControlsProvider>
   );

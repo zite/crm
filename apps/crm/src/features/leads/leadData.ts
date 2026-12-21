@@ -1,15 +1,9 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient, type UseQueryOptions } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient, type UseQueryOptions } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-  deleteLeads as deleteLeadsApi,
-  getLead,
-  listLeads,
-  updateLeads as updateLeadsApi,
-  type GetLeadOutputType,
-  type ListLeadsInputType,
-  type ListLeadsOutputType,
-  type UpdateLeadsInputType,
-} from 'zitejs/api';
+import { deleteLeads as deleteLeadsApi } from '../../functions/deleteLeads.functions';
+import { getLead, type GetLeadOutputType } from '../../functions/getLead.functions';
+import { listLeads, type ListLeadsInputType, type ListLeadsOutputType } from '../../functions/listLeads.functions';
+import { updateLeads as updateLeadsApi, type UpdateLeadsInputType } from '../../functions/updateLeads.functions';
 import { errorMessage } from '../../lib/errors';
 import { invalidate } from '../../lib/queries';
 import { invalidateWorkspace } from '../../lib/workspace';
@@ -33,18 +27,21 @@ export const leadKeys = {
   one: (id: string) => ['lead', id] as const,
 };
 
+export const leadsQuery = (input: ListLeadsInputType) => queryOptions({ queryKey: leadKeys.list(input), queryFn: () => listLeads({ data: input }) });
+
 export function useLeads(input: ListLeadsInputType, options?: Partial<UseQueryOptions<ListLeadsOutputType>>) {
-  return useQuery({ queryKey: leadKeys.list(input), queryFn: () => listLeads(input), ...options });
+  return useQuery({ ...leadsQuery(input), ...options } as UseQueryOptions<ListLeadsOutputType>);
 }
 
-export function useLead(id: string | null | undefined, opts: { matches?: boolean } = {}, options?: Partial<UseQueryOptions<GetLeadOutputType>>) {
-  return useQuery({
-    queryKey: [...leadKeys.one(id ?? ''), opts.matches ?? false],
-    queryFn: () => getLead({ id: id as string, matches: opts.matches }),
-    enabled: Boolean(id),
+export const leadQuery = (id: string, opts: { matches?: boolean } = {}) =>
+  queryOptions({
+    queryKey: [...leadKeys.one(id), opts.matches ?? false],
+    queryFn: () => getLead({ data: { id, matches: opts.matches } }),
     retry: (count, error) => count < 2 && !/doesn’t exist|NOT_FOUND/i.test(String((error as Error)?.message)),
-    ...options,
   });
+
+export function useLead(id: string | null | undefined, opts: { matches?: boolean } = {}, options?: Partial<UseQueryOptions<GetLeadOutputType>>) {
+  return useQuery({ ...leadQuery(id ?? '', opts), enabled: Boolean(id), ...options } as UseQueryOptions<GetLeadOutputType>);
 }
 
 /** Everything a write to a lead can change. */
@@ -70,7 +67,7 @@ export function useLeadActions() {
   };
 
   const update = useMutation({
-    mutationFn: (vars: { ids: string[]; patch: LeadPatch; optimistic?: (lead: Lead) => Lead }) => updateLeadsApi({ ids: vars.ids, patch: vars.patch }),
+    mutationFn: (vars: { ids: string[]; patch: LeadPatch; optimistic?: (lead: Lead) => Lead }) => updateLeadsApi({ data: { ids: vars.ids, patch: vars.patch } }),
     onMutate: async vars => {
       if (!vars.optimistic) return {};
       await qc.cancelQueries({ queryKey: ['leads'] });
@@ -87,7 +84,7 @@ export function useLeadActions() {
   });
 
   const remove = useMutation({
-    mutationFn: (ids: string[]) => deleteLeadsApi({ ids }),
+    mutationFn: (ids: string[]) => deleteLeadsApi({ data: { ids } }),
     onSuccess: result => toast.success(result.deleted === 1 ? 'Lead deleted' : `${result.deleted} leads deleted`),
     onError: error => toast.error(errorMessage(error, 'Couldn’t delete that lead')),
     onSettled: () => invalidateLead(qc),

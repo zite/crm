@@ -1,6 +1,6 @@
 import { Lock } from '@phosphor-icons/react';
 import { lazy, Suspense } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from '@tanstack/react-router';
 import { EmptyState } from '../../ui/Layout';
 import { Select } from '../../ui/Form';
 import { cn } from '../../ui/cn';
@@ -35,15 +35,15 @@ const PAGES: Record<string, React.LazyExoticComponent<React.ComponentType>> = {
 };
 
 export function SettingsPage() {
-  const { section } = useParams<{ section?: string }>();
+  const { section } = useParams({ strict: false });
   const ws = useWorkspace();
   const navigate = useNavigate();
   const current = sectionFor(section);
   useDocumentTitle(current ? `${current.label} · Settings` : 'Settings', ws.settings.organizationName);
 
   const visible = SECTIONS.filter(s => (!s.capability || ws.can(s.capability)) && (!s.shownWhen || s.shownWhen(ws) || s.slug === section));
-  if (!section) return <Navigate to="/settings/profile" replace />;
-  if (!current) return <Navigate to="/settings/profile" replace />;
+  if (!section) return <Navigate to="/settings/$section" params={{ section: 'profile' }} replace />;
+  if (!current) return <Navigate to="/settings/$section" params={{ section: 'profile' }} replace />;
 
   const allowed = !current.capability || ws.can(current.capability);
   const Page = PAGES[current.slug];
@@ -52,7 +52,7 @@ export function SettingsPage() {
     <div className="mx-auto w-full max-w-[1120px] px-5 py-6 sm:px-8 md:flex md:gap-10">
       <nav aria-label="Settings sections" className="mb-6 shrink-0 md:mb-0 md:w-[188px]">
         <div className="md:hidden">
-          <Select value={current.slug} onChange={e => navigate(`/settings/${e.target.value}`)} aria-label="Settings section">
+          <Select value={current.slug} onChange={e => navigate({ to: '/settings/$section', params: { section: e.target.value } })} aria-label="Settings section">
             {GROUPS.map(group => {
               const items = visible.filter(s => s.group === group);
               if (!items.length) return null;
@@ -80,7 +80,7 @@ export function SettingsPage() {
                     <li key={s.slug}>
                       <button
                         type="button"
-                        onClick={() => navigate(`/settings/${s.slug}`)}
+                        onClick={() => navigate({ to: '/settings/$section', params: { section: s.slug } })}
                         aria-current={s.slug === current.slug ? 'page' : undefined}
                         className={cn(
                           'w-full rounded-md px-2 py-1.5 text-left text-ui transition-colors',

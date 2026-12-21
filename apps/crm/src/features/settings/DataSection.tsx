@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Broom, CheckCircle } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { clearDemoData } from 'zitejs/api';
+import { clearDemoData } from '../../functions/clearDemoData.functions';
 import { Button } from '../../ui/Button';
 import { FormDialog } from '../../ui/Dialog';
 import { Input, Field } from '../../ui/Form';
@@ -45,7 +45,7 @@ export function DataSection() {
 
   const plan = useQuery({
     queryKey: ['demoPlan'],
-    queryFn: () => clearDemoData({ dryRun: true }),
+    queryFn: () => clearDemoData({ data: { dryRun: true } }),
     enabled: loaded,
   });
 
@@ -55,7 +55,7 @@ export function DataSection() {
       const total = plan.data?.total ?? 0;
       // Batched on purpose: a big workspace would time out in one call, and this way an interrupted run resumes.
       for (let pass = 0; pass < 40; pass++) {
-        const result = await clearDemoData({ dryRun: false, confirm: true });
+        const result = await clearDemoData({ data: { dryRun: false, confirm: true } });
         deleted += result.deleted;
         setProgress({ deleted, total: Math.max(total, deleted + result.remaining), label: result.label });
         if (result.done) return { deleted, failed: result.failed };

@@ -8,14 +8,14 @@ import { EmptyState } from '../ui/Layout';
  * lazy-import errors under the router, keeps the top bar alive, and offers the
  * two things that actually help: try again, or go home.
  */
-export class RouteBoundary extends Component<{ children: ReactNode; routeKey: string }, { error: Error | null }> {
+export class RouteBoundary extends Component<{ children: ReactNode; routeKey: string; onHome: () => void }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
 
   static getDerivedStateFromError(error: Error) {
     return { error };
   }
 
-  componentDidUpdate(previous: { children: ReactNode; routeKey: string }) {
+  componentDidUpdate(previous: { routeKey: string }) {
     // Navigating away clears the error, so a broken page doesn't stick.
     if (previous.routeKey !== this.props.routeKey && this.state.error) this.setState({ error: null });
   }
@@ -38,7 +38,7 @@ export class RouteBoundary extends Component<{ children: ReactNode; routeKey: st
             <Button
               variant="secondary"
               onClick={() => {
-                location.hash = '#/home';
+                this.props.onHome();
                 this.setState({ error: null });
               }}
             >

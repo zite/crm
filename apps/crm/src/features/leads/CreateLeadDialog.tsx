@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { createLead } from 'zitejs/api';
+import { createLead } from '../../functions/createLead.functions';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Field, FieldRow, Input, Textarea } from '../../ui/Form';
 import { FormDialog } from '../../ui/Dialog';
@@ -53,7 +53,7 @@ export default function CreateLeadDialog({ open, onOpenChange, defaults }: { ope
     setPending(true);
     try {
       const size = employees.trim() ? Number(employees.replace(/[^0-9]/g, '')) : null;
-      const result = await createLead({
+      const result = await createLead({ data: {
         name: name.trim() || undefined,
         email: email.trim() || undefined,
         phone: phone.trim() || undefined,
@@ -63,10 +63,10 @@ export default function CreateLeadDialog({ open, onOpenChange, defaults }: { ope
         source: source ?? undefined,
         ownerId,
         message: message.trim() || undefined,
-      });
+      } });
       invalidateLead(qc);
       onOpenChange(false);
-      toast.success(`Lead added — scores ${result.score}`, { action: { label: 'Open', onClick: () => navigate(`/leads/${result.id}`) } });
+      toast.success(`Lead added — scores ${result.score}`, { action: { label: 'Open', onClick: () => navigate({ to: '/leads/$id', params: { id: result.id } }) } });
     } catch (e) {
       setError(errorMessage(e, 'Couldn’t create that lead'));
     } finally {

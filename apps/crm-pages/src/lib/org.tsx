@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getPublicOrg, type GetPublicOrgOutputType } from 'zitejs/api';
+import { getPublicOrg, type GetPublicOrgOutputType } from '../functions/getPublicOrg.functions';
 import { useEffect } from 'react';
 import { applyBrand } from './brand';
 
@@ -10,7 +10,7 @@ import { applyBrand } from './brand';
 export function useOrg() {
   const query = useQuery({
     queryKey: ['org'],
-    queryFn: () => getPublicOrg({ pagesUrl: window.location.origin + window.location.pathname.replace(/\/$/, '') }),
+    queryFn: () => getPublicOrg({ data: {} }),
     staleTime: 10 * 60_000,
   });
   useEffect(() => {

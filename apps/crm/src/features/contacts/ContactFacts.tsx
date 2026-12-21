@@ -1,5 +1,5 @@
 import { ArrowSquareOut, Info } from '@phosphor-icons/react';
-import { Link } from 'react-router-dom';
+import { Link } from '@tanstack/react-router';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Chipput } from '../../ui/Button';
 import { Badge } from '../../ui/Chip';
@@ -51,7 +51,7 @@ export function ContactFacts({ contact, columns = 1 }: { contact: Contact; colum
             />
           </ChipValue>
         ) : contact.companyId ? (
-          <Link to={`/companies/${contact.companyId}`} className="truncate text-ui text-accent hover:underline">
+          <Link to="/companies/$id" params={{ id: contact.companyId }} className="truncate text-ui text-accent hover:underline">
             {contact.companyName}
           </Link>
         ) : (

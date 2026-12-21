@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { seedWorkspace } from 'zitejs/api';
+import { seedWorkspace } from '../../functions/seedWorkspace.functions';
 import { Button } from '../../ui/Button';
 import { useAppActions } from '../../lib/app-actions';
 import { errorMessage } from '../../lib/errors';
@@ -32,7 +32,7 @@ export function useLoadSample() {
     mutationFn: async () => {
       let resume: { seededAt: string; phase: string } | undefined;
       for (let pass = 0; pass < 20; pass++) {
-        const result = await seedWorkspace(resume ? { resume } : {});
+        const result = await seedWorkspace({ data: resume ? { resume } : {} });
         if (result.done || !result.phase) return;
         resume = { seededAt: result.seededAt, phase: result.phase };
         setStep(result.label);

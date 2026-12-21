@@ -3,7 +3,7 @@ import { withRetry } from './sql';
 
 /**
  * The inbox. `notify` writes one Notifications row per recipient and never
- * notifies the actor about their own action. `link` is a CRM hash route
+ * notifies the actor about their own action. `link` is a CRM path
  * ('/deals/<id>'), rendered as a button in the inbox and in any email.
  *
  * Kinds (free text, keep to these so the inbox can filter and pick a glyph):

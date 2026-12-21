@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Card, EmptyState, PageBody, Skeleton } from '../../ui/Layout';
 import { Segmented } from '../../ui/Form';
@@ -14,7 +14,7 @@ import { useReportControls } from './controls';
 import { openFilters, pushDealFilters, wonFilters } from './drill';
 import { ReportTable, type ReportColumn } from './ReportTable';
 import { useForecastReport } from './queries';
-import type { ReportForecastOutputType } from 'zitejs/api';
+import type { ReportForecastOutputType } from '../../functions/reportForecast.functions';
 
 type Row = ReportForecastOutputType['rows'][number];
 
@@ -33,7 +33,7 @@ export function ForecastReport() {
 
   const openDeals = (filters: Parameters<typeof pushDealFilters>[0]) => {
     pushDealFilters({ ...filters, ...(controls.pipelineId ? { pipelineId: controls.pipelineId } : {}) });
-    navigate('/deals');
+    navigate({ to: '/deals' });
   };
 
   const total = rows.reduce(

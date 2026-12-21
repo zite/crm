@@ -11,7 +11,7 @@ import { ControlBar } from './ControlBar';
 import { useReportControls } from './controls';
 import { ReportTable, type ReportColumn } from './ReportTable';
 import { useActivityReport } from './queries';
-import type { ReportActivityOutputType } from 'zitejs/api';
+import type { ReportActivityOutputType } from '../../functions/reportActivity.functions';
 
 type Person = ReportActivityOutputType['people'][number];
 

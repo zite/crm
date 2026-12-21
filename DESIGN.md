@@ -98,7 +98,7 @@ inbox bell with unread count · **New** (menu) · account menu (profile,
 settings, shortcuts, theme). Below `lg` the section links collapse into a
 menu button; between `lg` and `xl` the organization name hides.
 
-Hash routes (`#/deals/…`), so links in emails work on any host.
+Path routes (`/deals/…`); emails link to them through the app's own URL.
 
 | Route | Page |
 | --- | --- |
@@ -112,12 +112,12 @@ Hash routes (`#/deals/…`), so links in emails work on any host.
 | `/tasks` · `/tasks/meetings` · `/tasks/activity` | My tasks (today, upcoming, overdue, done, team); meetings calendar list; activity log |
 | `/outreach/sequences(/:id)` · `/outreach/templates` · `/outreach/forms(/:id)` · `/outreach/meetings(/:id)` | Sequences, templates, forms, meeting links |
 | `/reports` · `/reports/forecast` · `/reports/pipeline` · `/reports/activity` · `/reports/leads` · `/reports/team` | Reports |
-| `/views/:id` | A saved view |
-| `/settings/:section` | profile, general, members, teams, pipelines, fields, lists, products, quotes, email, routing, automations, import, export, data |
+| `/settings/:section` | profile, general, members, teams, pipelines, products, fields, lists, routing, automations, import, export, data |
 
-CRM Pages routes: `/f/:slug` (form; `?embed=1` for iframes), `/m/:slug`
-(meeting link) and `/m/booking/:token` (manage a booking), `/q/:token`
-(quote), `/u/:token` (unsubscribe).
+CRM Pages routes: `/` (lists the live forms and meeting links), `/f/:slug`
+(form; `?embed=1` for iframes), `/m/:slug` (meeting link) and
+`/m/booking/:token` (manage a booking), `/q/:token` (quote), `/u/:token`
+(unsubscribe).
 
 Keyboard: `⌘K` palette · `C` new deal · `⇧C` new contact · `L` log activity on
 the open record · `T` new task · `/` search the list · `?` shortcuts · `G` then

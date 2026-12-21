@@ -1,10 +1,10 @@
-import { ZiteError } from 'zitejs/backend';
+import { ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { includes, PIGMENTS, ROLES, type Role } from '../constants';
 import { hashIndex } from '../format';
 import { can, canDeleteRecord, canManageAsset, capabilitiesFor, type Capability } from '../roles';
 import { isDemo } from './demoPreview';
-import { getSettings } from './settings';
+import { getSettings, readSettings } from './settings';
 
 /**
  * The signed-in teammate.
@@ -76,6 +76,39 @@ export async function getActor(context: { user?: UserLike }): Promise<Actor> {
     },
   });
   return { id: created.id, name, email, role, created: true };
+}
+
+/** Stands in for a teammate whose Members row the first check-in hasn't made yet. It matches no records. */
+export const PENDING_MEMBER_ID = '00000000-0000-0000-0000-000000000000';
+
+/**
+ * The signed-in teammate, for reads: getActor without its writes. Nothing is
+ * recorded (no last-seen time, no Invited → Active), and someone with no
+ * Members row yet gets the role getActor would give them under a placeholder
+ * id, until the app's check-in (checkIn) makes the row.
+ */
+export async function readActor(context: { user?: UserLike }): Promise<Actor> {
+  const email = context.user?.email?.trim().toLowerCase();
+  if (!email) throw new ZiteError('You need to be signed in', 'UNAUTHORIZED');
+
+  const { rows } = await zite.sql({
+    query: `SELECT id, "name", "role", "status" FROM "Members" WHERE LOWER("email") = $1 ORDER BY created_at ASC LIMIT 1`,
+    params: [email],
+  });
+  const row = rows[0];
+  if (row) {
+    if (row.status === 'Deactivated') throw new ZiteError('Your access has been turned off. Ask an admin to reactivate you.', 'FORBIDDEN');
+    return { id: String(row.id), name: String(row.name || nameFromEmail(email)), email, role: asRole(row.role), created: false };
+  }
+
+  if (isDemo(context)) return demoActor(context, email);
+
+  const [{ rows: admins }, settings] = await Promise.all([
+    zite.sql({ query: `SELECT 1 FROM "Members" WHERE "role" = 'Admin' AND "status" <> 'Deactivated' LIMIT 1`, params: [] }),
+    readSettings(),
+  ]);
+  const name = [context.user?.firstName, context.user?.lastName].filter(Boolean).join(' ').trim() || nameFromEmail(email);
+  return { id: PENDING_MEMBER_ID, name, email, role: admins.length ? settings.defaultRole : 'Admin', created: false };
 }
 
 /**

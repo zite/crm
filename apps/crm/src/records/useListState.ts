@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { readRemembered, remember } from '../lib/remembered';
 
 /**
  * A list surface's own state — layout, sort, grouping, visible columns,
@@ -18,9 +19,10 @@ export type ListState<F extends object, K extends string = string> = {
 
 const storageKey = (surface: string) => `crm.list.${surface}`;
 
-function read<F extends object, K extends string>(surface: string, fallback: ListState<F, K>): ListState<F, K> {
+/** A list's remembered state, for its route's loader as well as the page. */
+export function readListState<F extends object, K extends string>(surface: string, fallback: ListState<F, K>): ListState<F, K> {
   try {
-    const raw = localStorage.getItem(storageKey(surface));
+    const raw = readRemembered(storageKey(surface));
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<ListState<F, K>>;
     return { ...fallback, ...parsed, filters: { ...fallback.filters, ...(parsed.filters ?? {}) } };
@@ -30,15 +32,9 @@ function read<F extends object, K extends string>(surface: string, fallback: Lis
 }
 
 export function useListState<F extends object, K extends string = string>(surface: string, initial: ListState<F, K>) {
-  const [state, setState] = useState<ListState<F, K>>(() => read(surface, initial));
+  const [state, setState] = useState<ListState<F, K>>(() => readListState(surface, initial));
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(storageKey(surface), JSON.stringify(state));
-    } catch {
-      /* private window */
-    }
-  }, [surface, state]);
+  useEffect(() => remember(storageKey(surface), state), [surface, state]);
 
   const setFilters = useCallback((patch: Partial<F> | ((current: F) => F)) => {
     setState(s => ({ ...s, filters: typeof patch === 'function' ? (patch as (c: F) => F)(s.filters) : { ...s.filters, ...patch } }));

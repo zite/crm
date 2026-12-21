@@ -1,5 +1,6 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/react-query';
-import { listActivities, type ListActivitiesInputType, type ListActivitiesOutputType } from 'zitejs/api';
+import { queryOptions, useQuery, type UseQueryOptions } from '@tanstack/react-query';
+import { listActivities, type ListActivitiesInputType, type ListActivitiesOutputType } from '../../functions/listActivities.functions';
+import { addDays } from '@project/shared/dates';
 import { daysFromToday, todayString } from '../../lib/format';
 
 /**
@@ -16,9 +17,30 @@ export type Meeting = Activity;
 
 export const activityKey = (input: ListActivitiesInputType) => ['timeline', 'activities', input] as const;
 
-export function useActivities(input: ListActivitiesInputType, options?: Partial<UseQueryOptions<ListActivitiesOutputType>>) {
+export const activitiesQuery = (input: ListActivitiesInputType) => {
   const withToday = { today: todayString(), ...input };
-  return useQuery({ queryKey: activityKey(withToday), queryFn: () => listActivities(withToday), ...options });
+  return queryOptions({ queryKey: activityKey(withToday), queryFn: () => listActivities({ data: withToday }) });
+};
+
+export function useActivities(input: ListActivitiesInputType, options?: Partial<UseQueryOptions<ListActivitiesOutputType>>) {
+  return useQuery({ ...activitiesQuery(input), ...options } as UseQueryOptions<ListActivitiesOutputType>);
+}
+
+/** The meetings agenda's read; its route's loader asks the same. A day either side of the window, because the server buckets on UTC days and the page on local ones. */
+export function meetingsInput(params: { when?: string; who?: string }, meId: string, today: string, search = ''): ListActivitiesInputType {
+  const when = params.when === 'past' ? 'past' : 'upcoming';
+  const ownerIds = params.who === 'team' ? undefined : [meId];
+  return {
+    filters: {
+      kinds: ['Meeting'],
+      ...(ownerIds ? { ownerIds } : {}),
+      ...(when === 'upcoming' ? { from: addDays(today, -1) } : { to: addDays(today, 1) }),
+      ...(search.trim() ? { search: search.trim() } : {}),
+    },
+    sort: when === 'upcoming' ? 'asc' : 'desc',
+    limit: 300,
+    today,
+  };
 }
 
 /** A meeting's local calendar day, so a 7pm start never lands on tomorrow. */

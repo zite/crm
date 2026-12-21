@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { listLineItems, saveQuote } from 'zitejs/api';
+import { listLineItems } from '../../functions/listLineItems.functions';
+import { saveQuote } from '../../functions/saveQuote.functions';
 import { FormDialog } from '../../ui/Dialog';
 import { Field, SwitchRow } from '../../ui/Form';
 import { FieldButton, RecordPicker } from '../../pickers/pickers';
@@ -52,19 +53,19 @@ export default function CreateQuoteDialog({ open, onOpenChange, defaults }: { op
       return;
     }
     try {
-      const items = deal && copyLines ? await listLineItems({ dealId: deal.id }).catch(() => null) : null;
-      const created = await saveQuote({
+      const items = deal && copyLines ? await listLineItems({ data: { dealId: deal.id } }).catch(() => null) : null;
+      const created = await saveQuote({ data: {
         title: title.trim(),
         dealId: deal?.id ?? null,
         companyId: company?.id ?? null,
         contactId: contact?.id ?? null,
         items: toPayload(fromLineItems(items?.items ?? [])),
         today: todayString(),
-      });
+      } });
       invalidateQuotes(qc, { dealId: deal?.id ?? null });
       onOpenChange(false);
       toast.success(`${created.number} started`);
-      navigate(`/quotes/${created.id}`);
+      navigate({ to: '/quotes/$id', params: { id: created.id } });
     } catch (e) {
       setError(errorMessage(e, 'Couldn’t start that quote'));
     }

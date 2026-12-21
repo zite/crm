@@ -1,4 +1,4 @@
-import type { ListDealsInputType } from 'zitejs/api';
+import type { ListDealsInputType } from '../../functions/listDeals.functions';
 
 export type DealDrill = NonNullable<ListDealsInputType['filters']>;
 

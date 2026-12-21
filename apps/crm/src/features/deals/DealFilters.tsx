@@ -1,5 +1,5 @@
 import { Funnel, Kanban, Tag as TagIcon, User } from '@phosphor-icons/react';
-import type { ListDealsInputType } from 'zitejs/api';
+import type { ListDealsInputType } from '../../functions/listDeals.functions';
 import { Button } from '../../ui/Button';
 import { Avatar, Unassigned } from '../../ui/Avatar';
 import { Menu, MenuCheckboxItem, MenuContent, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger, MenuTrigger } from '../../ui/Menu';
