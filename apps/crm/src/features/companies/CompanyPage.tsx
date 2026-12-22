@@ -209,7 +209,7 @@ export function CompanyPage() {
           {active === 'activity' && (
             <div className="flex flex-col gap-4">
               {canEdit && <Composer links={{ companyId: company.id }} />}
-              <Timeline data={timeline.data} isLoading={timeline.isPending} emptyHint="Log the first call or note — this is the record everyone else will read." />
+              <Timeline data={timeline.data} isLoading={timeline.isPending} emptyHint="Log the first call or note. This is the record everyone else will read." />
             </div>
           )}
           {active === 'files' && <FilesPanel type="company" id={company.id} />}

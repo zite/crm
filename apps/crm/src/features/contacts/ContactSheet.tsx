@@ -116,7 +116,7 @@ export function ContactSheet() {
                     }
                   />
                 )}
-                <Timeline data={timeline.data} isLoading={timeline.isPending} emptyHint="Log the first call or note — this is the record everyone else will read." />
+                <Timeline data={timeline.data} isLoading={timeline.isPending} emptyHint="Log the first call or note. This is the record everyone else will read." />
               </div>
             </Section>
           </div>

@@ -22,6 +22,89 @@ import { metaFor } from '../inbox/notificationMeta';
 import { AttentionCard, AttentionGroup } from './AttentionCard';
 import { QuarterCard } from './QuarterCard';
 import { greeting, homeQuery, stateSentence, useHome, type HomeData } from './homeData';
+import { useLoadSample } from '../settings/SampleLoad';
+
+/**
+ * First run. An admin of a workspace with no records of its own gets the
+ * sample-data offer next to the first create action; everyone else is pointed
+ * at the pipeline. Kept in its own component so the sample check only runs
+ * while this card is on screen.
+ */
+function Welcome({ firstName, canEdit }: { firstName: string; canEdit: boolean }) {
+  const ws = useWorkspace();
+  const actions = useAppActions();
+  const sample = useLoadSample();
+  const offerSample = (ws.isAdmin && ws.sample.canLoad && !sample.checking) || sample.load.isPending;
+
+  if (!canEdit) {
+    return (
+      <Card>
+        <EmptyState
+          icon={<Compass size={22} weight="duotone" />}
+          title="Nothing assigned to you"
+          actions={
+            <Button variant="secondary" asChild>
+              <Link to="/deals">Browse the pipeline</Link>
+            </Button>
+          }
+        >
+          You can read every deal, contact and activity in the organization. This page fills up if work is assigned to you.
+        </EmptyState>
+      </Card>
+    );
+  }
+
+  if (offerSample) {
+    return (
+      <Card>
+        <EmptyState
+          icon={<Compass size={22} weight="duotone" />}
+          title={`Welcome, ${firstName}`}
+          actions={
+            <>
+              <Button variant="primary" onClick={sample.start} loading={sample.load.isPending}>
+                Load sample data
+              </Button>
+              <Button variant="secondary" onClick={() => actions.openCreate('company')} disabled={sample.load.isPending}>
+                Add your first company
+              </Button>
+            </>
+          }
+        >
+          {sample.load.isPending
+            ? sample.step
+              ? `Loading ${sample.step}…`
+              : 'Loading…'
+            : 'This workspace is empty. Load a sample company to try the CRM, or start with your own: add a company, then its contacts and deals. You can also import a CSV in Settings.'}
+        </EmptyState>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <EmptyState
+        icon={<Compass size={22} weight="duotone" />}
+        title={`Welcome, ${firstName}`}
+        actions={
+          <>
+            <Button variant="primary" onClick={() => actions.openCreate('deal')}>
+              New deal
+            </Button>
+            <Button variant="secondary" asChild>
+              <Link to="/leads/review">Review new leads</Link>
+            </Button>
+            <Button variant="secondary" asChild>
+              <Link to="/deals">Browse the pipeline</Link>
+            </Button>
+          </>
+        }
+      >
+        Nothing is assigned to you yet. Home fills up as you take deals, book meetings and give each deal its next step. Until then, start from the team’s pipeline.
+      </EmptyState>
+    </Card>
+  );
+}
 
 /**
  * Home is a worklist. The day comes first — meetings in time order, then what
@@ -113,35 +196,7 @@ export function HomePage() {
       <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-6 px-5 py-6 sm:px-8 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           {nothingAtAll ? (
-            <Card>
-              <EmptyState
-                icon={<Compass size={22} weight="duotone" />}
-                title={canEdit ? `Welcome, ${firstName}` : 'Nothing assigned to you'}
-                actions={
-                  canEdit ? (
-                    <>
-                      <Button variant="primary" onClick={() => actions.openCreate('deal')}>
-                        New deal
-                      </Button>
-                      <Button variant="secondary" asChild>
-                        <Link to="/leads/review">Review new leads</Link>
-                      </Button>
-                      <Button variant="secondary" asChild>
-                        <Link to="/deals">Browse the pipeline</Link>
-                      </Button>
-                    </>
-                  ) : (
-                    <Button variant="secondary" asChild>
-                      <Link to="/deals">Browse the pipeline</Link>
-                    </Button>
-                  )
-                }
-              >
-                {canEdit
-                  ? 'Nothing is assigned to you yet. Home fills up as you take deals, book meetings and give each deal its next step — until then, the team’s pipeline is the place to start.'
-                  : 'You can read every deal, contact and activity in the organization. This page fills up if work is assigned to you.'}
-              </EmptyState>
-            </Card>
+            <Welcome firstName={firstName} canEdit={canEdit} />
           ) : (
             <>
               <YourDay
@@ -269,7 +324,7 @@ function YourDay({
       <Card className="divide-y divide-line overflow-hidden">
         {empty ? (
           <EmptyState compact icon={<Sun size={22} weight="duotone" />} title="Your day is clear">
-            {upcomingCount > 0 ? `Nothing is due today — ${upcomingCount} ${upcomingCount === 1 ? 'task is' : 'tasks are'} waiting later in the week.` : 'No meetings and nothing due. Pick a deal and give it a next step.'}
+            {upcomingCount > 0 ? `Nothing is due today. ${upcomingCount} ${upcomingCount === 1 ? 'task is' : 'tasks are'} waiting later in the week.` : 'No meetings and nothing due. Pick a deal and give it a next step.'}
           </EmptyState>
         ) : (
           <>

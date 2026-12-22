@@ -18,6 +18,20 @@ export default function HomePage() {
   const name = org.data?.organizationName || 'Welcome';
   const { forms = [], meetings = [], sampleQuote = null } = dir.data ?? {};
 
+  if (!meetings.length && !forms.length && !sampleQuote) {
+    return (
+      <Page>
+        <Masthead name={name} logoUrl={org.data?.logoUrl}>Get in touch</Masthead>
+        <Card className="text-center">
+          <EnvelopeSimple size={24} weight="duotone" className="mx-auto text-ink-2" />
+          <h1 className="mt-3 font-display text-display-sm text-ink">Nothing published yet</h1>
+          <p className="mt-2 text-body text-ink-2">If someone sent you a link, open that one instead.</p>
+          <p className="mt-4 text-meta text-ink-3">Web forms and meeting links published in the CRM show up here.</p>
+        </Card>
+      </Page>
+    );
+  }
+
   return (
     <Page>
       <Masthead name={name} logoUrl={org.data?.logoUrl}>Get in touch</Masthead>
@@ -43,12 +57,6 @@ export default function HomePage() {
           <Section title="Sample quote" note="Buyers open their quote from a private emailed link. Here's what one looks like.">
             <Row to={`/q/${sampleQuote.token}`} icon={<FileText size={20} weight="duotone" />} title={sampleQuote.title} meta="Read, accept or decline" />
           </Section>
-        )}
-        {!meetings.length && !forms.length && !sampleQuote && (
-          <Card className="text-center">
-            <EnvelopeSimple size={24} weight="duotone" className="mx-auto text-ink-2" />
-            <p className="mt-3 text-body text-ink-2">There’s nothing open here right now. If someone sent you a link, open that one instead.</p>
-          </Card>
         )}
       </div>
     </Page>

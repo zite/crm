@@ -264,7 +264,7 @@ export function DealDetail({ dealId, compact }: { dealId: string; compact?: bool
       <Section title="Activity">
         <div className="flex flex-col gap-4">
           {canEdit && <Composer links={{ dealId: deal.id, companyId: deal.companyId, contactId: deal.contactId }} onEmail={primaryContact?.email ? () => setEmailTarget({ contactId: primaryContact.contactId, companyId: deal.companyId, dealId: deal.id, to: primaryContact.email!, name: primaryContact.name }) : undefined} />}
-          <Timeline data={timeline.data} isLoading={timeline.isPending} emptyHint="Log the first call or note — this is the record everyone else will read." />
+          <Timeline data={timeline.data} isLoading={timeline.isPending} emptyHint="Log the first call or note. This is the record everyone else will read." />
         </div>
       </Section>
 

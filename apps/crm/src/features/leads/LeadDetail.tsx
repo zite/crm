@@ -192,7 +192,7 @@ export function LeadDetail({ leadId, compact }: { leadId: string; compact?: bool
       <Section title="Activity">
         <div className="flex flex-col gap-4">
           {canEdit && <Composer links={{ leadId: lead.id }} onEmail={lead.email ? () => setEmailTarget({ leadId: lead.id, to: lead.email!, name: lead.name }) : undefined} />}
-          <Timeline data={timeline.data} isLoading={timeline.isPending} emptyHint="Log the first call or note — this is what the next person to pick it up will read." />
+          <Timeline data={timeline.data} isLoading={timeline.isPending} emptyHint="Log the first call or note. This is what the next person to pick it up will read." />
         </div>
       </Section>
 

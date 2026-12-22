@@ -87,7 +87,7 @@ export function CompanySheet() {
             <Section title="Activity">
               <div className="flex flex-col gap-4">
                 {canEdit && <Composer links={{ companyId: data.company.id }} />}
-                <Timeline data={timeline.data} isLoading={timeline.isPending} emptyHint="Log the first call or note — this is the record everyone else will read." />
+                <Timeline data={timeline.data} isLoading={timeline.isPending} emptyHint="Log the first call or note. This is the record everyone else will read." />
               </div>
             </Section>
           </div>

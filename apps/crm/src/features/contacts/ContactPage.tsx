@@ -236,7 +236,7 @@ export function ContactPage() {
                   onEmail={reach.canEmail && ws.can('outreach.send') ? () => setEmailTarget({ contactId: contact.id, companyId: contact.companyId, to: contact.email as string, name: contact.name }) : undefined}
                 />
               )}
-              <Timeline data={timeline.data} isLoading={timeline.isPending} emptyHint="Log the first call or note — this is the record everyone else will read." />
+              <Timeline data={timeline.data} isLoading={timeline.isPending} emptyHint="Log the first call or note. This is the record everyone else will read." />
             </div>
           )}
           {active === 'deals' && (
